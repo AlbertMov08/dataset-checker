@@ -24,6 +24,15 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(baseline["missing"]["value"], 1)
 
 
+    def test_numeric_missing_cells_are_excluded_from_mean_and_iqr_sample_size(self):
+        from checker import check_csv_stream
+        report = check_csv_stream(io.StringIO('x,y\n2,a\n,b\n6,c\n" ",d\n10,e\n'), outlier_columns=["x"])
+        self.assertEqual(report["rows"], 5)
+        self.assertEqual(report["missing"]["x"], 2)
+        self.assertEqual(report["numeric"]["x"],
+                         {"count": 3, "min": 2, "max": 10, "mean": 6, "potential_outliers": None})
+
+
     def test_numeric_inference_remains_opt_in_for_identifier_columns(self):
         self.path.write_text("id,amount\n001,5\n1,10\nNA,15\n", encoding="utf-8")
         report = check_csv(self.path, ["amount"])
