@@ -33,6 +33,18 @@ class CheckerTests(unittest.TestCase):
                          {"count": 3, "min": 2, "max": 10, "mean": 6, "potential_outliers": None})
 
 
+    def test_stream_checker_starts_at_current_position_without_closing_source(self):
+        from checker import check_csv_stream
+        source = io.StringIO("metadata that is not CSV\nname,value\na,2\nb,4\n")
+        source.readline()
+        report = check_csv_stream(source, numeric_columns=["value"])
+        self.assertEqual(report["columns"], ["name", "value"])
+        self.assertEqual(report["rows"], 2)
+        self.assertEqual(report["numeric"]["value"]["mean"], 3)
+        self.assertFalse(source.closed)
+        self.assertEqual(source.read(), "")
+
+
     def test_numeric_inference_remains_opt_in_for_identifier_columns(self):
         self.path.write_text("id,amount\n001,5\n1,10\nNA,15\n", encoding="utf-8")
         report = check_csv(self.path, ["amount"])
