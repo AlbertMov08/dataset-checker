@@ -1,3 +1,4 @@
+import io
 import csv
 from decimal import Context, localcontext
 import json
@@ -12,6 +13,17 @@ from checker import check_csv, percentage, save_report
 
 
 class CheckerTests(unittest.TestCase):
+    def test_row_permutation_preserves_counts_and_numeric_summaries(self):
+        from checker import check_csv_stream
+        rows = ["a,1", "b,", "a,1", "c,9", "d,3", "e,5"]
+        baseline = check_csv_stream(io.StringIO("id,value\n" + "\n".join(rows)), ["value"], ["value"])
+        for reordered in (rows[::-1], rows[2:] + rows[:2]):
+            report = check_csv_stream(io.StringIO("id,value\n" + "\n".join(reordered)), ["value"], ["value"])
+            self.assertEqual(report, baseline)
+        self.assertEqual(baseline["duplicates"], 1)
+        self.assertEqual(baseline["missing"]["value"], 1)
+
+
     def test_numeric_inference_remains_opt_in_for_identifier_columns(self):
         self.path.write_text("id,amount\n001,5\n1,10\nNA,15\n", encoding="utf-8")
         report = check_csv(self.path, ["amount"])
