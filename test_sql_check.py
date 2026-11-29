@@ -11,6 +11,16 @@ from sql_check import compare_row_counts
 
 
 class SqlCheckTests(unittest.TestCase):
+    def test_header_only_and_blank_physical_lines_load_zero_people(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "empty.csv"
+            for content in ("name,age,city\n", "\nname,age,city\n\n\n"):
+                with self.subTest(content=content):
+                    path.write_text(content, encoding="utf-8")
+                    self.assertEqual(compare_row_counts(path), (0, 0))
+                    self.assertEqual(path.read_text(encoding="utf-8"), content)
+
+
     def test_sql_counts_retain_duplicates_instead_of_counting_distinct_people(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "repeated.csv"
