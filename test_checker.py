@@ -13,6 +13,18 @@ from checker import check_csv, percentage, save_report
 
 
 class CheckerTests(unittest.TestCase):
+    def test_invalid_delimiters_fail_before_reading_the_source(self):
+        from checker import check_csv_stream
+        for delimiter in (None, True, 1, "", "||", "\n", "\r"):
+            source = io.StringIO("name,value\na,2\n")
+            with self.subTest(delimiter=delimiter), self.assertRaisesRegex(ValueError, "delimiter"):
+                check_csv_stream(source, delimiter=delimiter)
+            self.assertEqual(source.tell(), 0)
+        report = check_csv_stream(io.StringIO("name|value\na|2\n"), delimiter="|")
+        self.assertEqual(report["rows"], 1)
+        self.assertEqual(report["columns"], ["name", "value"])
+
+
     def test_row_permutation_preserves_counts_and_numeric_summaries(self):
         from checker import check_csv_stream
         rows = ["a,1", "b,", "a,1", "c,9", "d,3", "e,5"]
