@@ -13,6 +13,19 @@ from checker import check_csv, percentage, save_report
 
 
 class CheckerTests(unittest.TestCase):
+    def test_report_destination_directory_and_contents_are_preserved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            output.mkdir()
+            existing = output / "keep.txt"
+            existing.write_bytes(b"existing user content")
+            with self.assertRaises(FileExistsError):
+                save_report({"rows": 0}, output)
+            self.assertEqual(existing.read_bytes(), b"existing user content")
+            self.assertEqual(list(Path(folder).iterdir()), [output])
+            self.assertEqual(list(output.iterdir()), [existing])
+
+
     def test_invalid_delimiters_fail_before_reading_the_source(self):
         from checker import check_csv_stream
         for delimiter in (None, True, 1, "", "||", "\n", "\r"):
