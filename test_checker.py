@@ -37,6 +37,19 @@ class OutlierOffsetTests(unittest.TestCase):
             self.assertEqual(report["duplicates"], 1)
 
 
+class ExportPermissionTests(unittest.TestCase):
+    def test_unwritable_output_setup_preserves_existing_siblings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sibling = root / "previous.json"
+            sibling.write_text('{"rows": 3}')
+            with patch("checker.NamedTemporaryFile", side_effect=PermissionError("read-only directory")):
+                with self.assertRaisesRegex(PermissionError, "read-only directory"):
+                    save_report({"rows": 1}, root / "new.json")
+            self.assertEqual(list(root.iterdir()), [sibling])
+            self.assertEqual(json.loads(sibling.read_text()), {"rows": 3})
+
+
 class CheckerTests(unittest.TestCase):
     def test_report_destination_directory_and_contents_are_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
