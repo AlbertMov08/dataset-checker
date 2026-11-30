@@ -10,6 +10,16 @@ from checker import check_csv_stream
 from sql_check import compare_row_counts
 
 
+class SqlMultilineTests(unittest.TestCase):
+    def test_sqlite_inserts_logical_records_with_embedded_line_breaks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "multiline.csv"
+            content = b'name,age,city\r\n"Ana\r\nLee",20,"New\r\nYork"\r\n\r\nSam,21,Paris\r\n'
+            path.write_bytes(content)
+            self.assertEqual(compare_row_counts(path), (2, 2))
+            self.assertEqual(path.read_bytes(), content)
+
+
 class SqlCheckTests(unittest.TestCase):
     def test_header_only_and_blank_physical_lines_load_zero_people(self):
         with tempfile.TemporaryDirectory() as folder:
