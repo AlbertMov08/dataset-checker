@@ -25,6 +25,18 @@ class CsvLineEndingTests(unittest.TestCase):
                 check_csv(path)
 
 
+class OutlierOffsetTests(unittest.TestCase):
+    def test_iqr_counts_survive_negative_offsets_and_positive_unit_changes(self):
+        from checker import check_csv_stream
+        values = [1, 2, 2, 3, 4, 100]
+        for scale, offset in ((1, 0), (1, -100), (10, 700)):
+            data = "x\n" + "\n".join(str(value * scale + offset) for value in values)
+            report = check_csv_stream(io.StringIO(data), outlier_columns=["x"])
+            self.assertEqual(report["numeric"]["x"]["potential_outliers"], 1)
+            self.assertEqual(report["numeric"]["x"]["count"], 6)
+            self.assertEqual(report["duplicates"], 1)
+
+
 class CheckerTests(unittest.TestCase):
     def test_report_destination_directory_and_contents_are_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
