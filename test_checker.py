@@ -12,6 +12,19 @@ from unittest.mock import patch
 from checker import check_csv, percentage, save_report
 
 
+class CsvLineEndingTests(unittest.TestCase):
+    def test_cr_only_files_keep_multiline_records_and_error_locations(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "classic.csv"
+            path.write_bytes(b'name,note\rAna,"two\rlines"\rAna,"two\rlines"\r')
+            report = check_csv(path)
+            self.assertEqual(report["rows"], 2)
+            self.assertEqual(report["duplicates"], 1)
+            path.write_bytes(path.read_bytes() + b'wrong\r')
+            with self.assertRaisesRegex(ValueError, "Line 6: expected 2 values"):
+                check_csv(path)
+
+
 class CheckerTests(unittest.TestCase):
     def test_report_destination_directory_and_contents_are_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
