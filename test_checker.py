@@ -830,5 +830,22 @@ class CheckerTests(unittest.TestCase):
         self.assertFalse(output.exists())
 
 
+
+class RepeatedDatasetTests(unittest.TestCase):
+    def test_repeating_records_scales_counts_but_keeps_numeric_summary(self):
+        from checker import check_csv_stream
+        records = 'Ana,1\nBen,\nAna,1\nCal,9\n'
+        baseline = check_csv_stream(io.StringIO('name,value\n' + records), ['value'])
+        for repeats in (2, 5):
+            report = check_csv_stream(io.StringIO('name,value\n' + records * repeats), ['value'])
+            self.assertEqual(report['rows'], 4 * repeats)
+            self.assertEqual(report['duplicates'], 4 * repeats - 3)
+            self.assertEqual(report['missing'], {'name': 0, 'value': repeats})
+            self.assertEqual(percentage(report['missing']['value'], report['rows']), 25)
+            for field in ('min', 'max', 'mean'):
+                self.assertEqual(report['numeric']['value'][field], baseline['numeric']['value'][field])
+            self.assertEqual(report['numeric']['value']['count'], 3 * repeats)
+
+
 if __name__ == "__main__":
     unittest.main()
