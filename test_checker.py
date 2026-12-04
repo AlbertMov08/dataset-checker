@@ -857,5 +857,20 @@ class UnicodeIdentityTests(unittest.TestCase):
         self.assertEqual(report['missing'], {'name': 0})
 
 
+
+class EmbeddedBomTests(unittest.TestCase):
+    def test_only_the_file_prefix_bom_is_removed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'bom.csv'
+            path.write_text('\ufeffname,value\nAna,1\n\ufeffAna,1\nAna,1\n', encoding='utf-8')
+            before = path.read_bytes()
+            report = check_csv(path, ['value'])
+            self.assertEqual(report['columns'], ['name', 'value'])
+            self.assertEqual(report['rows'], 3)
+            self.assertEqual(report['duplicates'], 1)
+            self.assertEqual(report['numeric']['value']['count'], 3)
+            self.assertEqual(path.read_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
