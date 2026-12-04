@@ -10,6 +10,17 @@ from checker import check_csv_stream
 from sql_check import compare_row_counts
 
 
+class HeaderNormalizationTests(unittest.TestCase):
+    def test_sql_comparison_accepts_trimmed_headers_without_trimming_cell_contents(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "spaced.csv"
+            original = b' name , age , city \n Ana , 20 , North \nAna,20,North\n'
+            path.write_bytes(original)
+            self.assertEqual(compare_row_counts(path), (2, 2))
+            self.assertEqual(path.read_bytes(), original)
+
+
+
 class SqlMultilineTests(unittest.TestCase):
     def test_sqlite_inserts_logical_records_with_embedded_line_breaks(self):
         with tempfile.TemporaryDirectory() as folder:
