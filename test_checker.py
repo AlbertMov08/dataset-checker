@@ -64,6 +64,21 @@ class OutlierReflectionTests(unittest.TestCase):
         self.assertEqual(reports[0]["mean"], -reports[1]["mean"])
 
 
+class EscapedQuoteTests(unittest.TestCase):
+    def test_escaped_quotes_keep_header_names_duplicates_and_json_keys_intact(self):
+        from checker import check_csv_stream
+        source = io.StringIO('"reading ""A""","note"\n2,"said ""yes"""\n2,"said ""yes"""\n4,""\n')
+        report = check_csv_stream(source, numeric_columns=['reading "A"'])
+        self.assertEqual(report["columns"], ['reading "A"', 'note'])
+        self.assertEqual(report["duplicates"], 1)
+        self.assertEqual(report["missing"], {'reading "A"': 0, 'note': 1})
+        self.assertAlmostEqual(report["numeric"]['reading "A"']["mean"], 8 / 3)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "quoted.json"
+            save_report(report, output)
+            self.assertEqual(json.loads(output.read_text()), report)
+
+
 class CheckerTests(unittest.TestCase):
     def test_report_destination_directory_and_contents_are_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
