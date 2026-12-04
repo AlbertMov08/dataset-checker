@@ -847,5 +847,15 @@ class RepeatedDatasetTests(unittest.TestCase):
             self.assertEqual(report['numeric']['value']['count'], 3 * repeats)
 
 
+
+class UnicodeIdentityTests(unittest.TestCase):
+    def test_canonical_unicode_equivalents_remain_distinct_source_records(self):
+        from checker import check_csv_stream
+        report = check_csv_stream(io.StringIO('name\nCaf\u00e9\nCafe\u0301\nCaf\u00e9\n'))
+        self.assertEqual(report['rows'], 3)
+        self.assertEqual(report['duplicates'], 1)
+        self.assertEqual(report['missing'], {'name': 0})
+
+
 if __name__ == "__main__":
     unittest.main()
