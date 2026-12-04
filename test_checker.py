@@ -50,6 +50,20 @@ class ExportPermissionTests(unittest.TestCase):
             self.assertEqual(json.loads(sibling.read_text()), {"rows": 3})
 
 
+class OutlierReflectionTests(unittest.TestCase):
+    def test_reflecting_measurements_swaps_tails_without_changing_outlier_counts(self):
+        from checker import check_csv_stream
+        values = [-100, -3, -2, -1, 0, 1, 2, 40]
+        reports = []
+        for sign in (1, -1):
+            source = io.StringIO("x\n" + "\n".join(str(sign * x) for x in values))
+            reports.append(check_csv_stream(source, outlier_columns=["x"])["numeric"]["x"])
+        self.assertEqual(reports[0]["potential_outliers"], 2)
+        self.assertEqual(reports[1]["potential_outliers"], 2)
+        self.assertEqual(reports[0]["min"], -reports[1]["max"])
+        self.assertEqual(reports[0]["mean"], -reports[1]["mean"])
+
+
 class CheckerTests(unittest.TestCase):
     def test_report_destination_directory_and_contents_are_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
