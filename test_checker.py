@@ -872,5 +872,24 @@ class EmbeddedBomTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
 
 
+
+class CombinedNumericCommandTests(unittest.TestCase):
+    def test_numeric_and_outlier_flags_keep_separate_missingness_and_json_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, output = root / 'values.csv', root / 'report.json'
+            source.write_text('a,b\n1,\n2,10\n2,20\n3,\n100,30\n')
+            result = subprocess.run([sys.executable, str(Path(__file__).with_name('checker.py')),
+                                     str(source), '--numeric-column', 'b', '--outlier-column', 'a',
+                                     '--output', str(output)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(output.read_text())
+            self.assertEqual(report['missing'], {'a': 0, 'b': 2})
+            self.assertEqual(report['numeric']['a']['potential_outliers'], 1)
+            self.assertEqual(report['numeric']['a']['count'], 5)
+            self.assertEqual(report['numeric']['b'], {'count': 3, 'min': 10, 'max': 30, 'mean': 20})
+            self.assertIn('Potential outliers a: 1', result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
