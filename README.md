@@ -97,4 +97,14 @@ Malformed CSV errors identify the physical line or range of lines for the record
 
 Zero values in scientific notation remain valid even when the exponent is very large.
 
+
+To check text that is already open in a Python program, pass the stream to
+check_csv_stream from checker. Start at the header. The function leaves the
+stream open at the end of the records; it does not rewind it. Numeric and outlier
+column names are optional, just as with check_csv.
+
+python3 -c 'from io import StringIO; from checker import check_csv_stream; print(check_csv_stream(StringIO("name,amount\nAna,2\nBen,5\n"), numeric_columns=["amount"]))'
+
+This prints two rows, no duplicates or missing cells, and an amount mean of 3.5.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.
