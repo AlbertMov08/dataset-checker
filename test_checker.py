@@ -899,5 +899,22 @@ class MultilineNumericErrorTests(unittest.TestCase):
             check_csv_stream(io.StringIO('name,amount\nAna,2\n"Ben\nLee",not-a-number\n'), ['amount'])
 
 
+
+class DecimalRoundingIsolationTests(unittest.TestCase):
+    def test_outlier_counts_ignore_host_precision_rounding_and_traps(self):
+        from decimal import localcontext, ROUND_UP, Inexact
+        from checker import outlier_count
+        values = [0.1, 0.2, 0.2, 0.3, 10]
+        expected = outlier_count(values)
+        self.assertEqual(expected, 1)
+        with localcontext() as context:
+            context.prec = 2
+            context.rounding = ROUND_UP
+            context.traps[Inexact] = True
+            self.assertEqual(outlier_count(values), expected)
+            self.assertEqual(context.prec, 2)
+            self.assertTrue(context.traps[Inexact])
+
+
 if __name__ == "__main__":
     unittest.main()
