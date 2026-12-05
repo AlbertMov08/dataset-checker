@@ -891,5 +891,13 @@ class CombinedNumericCommandTests(unittest.TestCase):
             self.assertIn('Potential outliers a: 1', result.stdout)
 
 
+
+class MultilineNumericErrorTests(unittest.TestCase):
+    def test_bad_numeric_cell_reports_the_whole_logical_record(self):
+        from checker import check_csv_stream
+        with self.assertRaisesRegex(ValueError, "Lines 3–4: 'amount' needs a finite number"):
+            check_csv_stream(io.StringIO('name,amount\nAna,2\n"Ben\nLee",not-a-number\n'), ['amount'])
+
+
 if __name__ == "__main__":
     unittest.main()
