@@ -107,4 +107,8 @@ python3 -c 'from io import StringIO; from checker import check_csv_stream; print
 
 This prints two rows, no duplicates or missing cells, and an amount mean of 3.5.
 
+Run make check from the repository root to run the local validation commands.
+The target stops at the first failure. It uses the installed tools and does not
+install dependencies or run opt-in hardware or network checks.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.
