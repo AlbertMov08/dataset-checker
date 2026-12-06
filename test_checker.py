@@ -916,5 +916,20 @@ class DecimalRoundingIsolationTests(unittest.TestCase):
             self.assertTrue(context.traps[Inexact])
 
 
+
+class DanglingReportLinkTests(unittest.TestCase):
+    def test_report_cannot_replace_a_dangling_symlink_or_create_its_target(self):
+        from checker import save_report
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target, link = root/'missing.json', root/'report.json'
+            link.symlink_to(target)
+            with self.assertRaises(FileExistsError):
+                save_report({'rows': 1}, link)
+            self.assertTrue(link.is_symlink())
+            self.assertFalse(target.exists())
+            self.assertEqual(set(root.iterdir()), {link})
+
+
 if __name__ == "__main__":
     unittest.main()
