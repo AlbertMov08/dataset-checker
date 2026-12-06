@@ -931,5 +931,21 @@ class DanglingReportLinkTests(unittest.TestCase):
             self.assertEqual(set(root.iterdir()), {link})
 
 
+
+class ReportPublicationFailureTests(unittest.TestCase):
+    def test_link_failure_does_not_leave_a_partial_report_or_remove_siblings(self):
+        from checker import save_report
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sibling = root/'keep.txt'
+            sibling.write_text('keep')
+            with patch('checker.os.link', side_effect=OSError('link unavailable')):
+                with self.assertRaisesRegex(OSError, 'link unavailable'):
+                    save_report({'rows': 3}, root/'report.json')
+            self.assertEqual(list(root.iterdir()), [sibling])
+            self.assertEqual(sibling.read_text(), 'keep')
+
+
 if __name__ == "__main__":
     unittest.main()
