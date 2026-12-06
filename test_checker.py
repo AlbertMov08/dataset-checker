@@ -947,5 +947,17 @@ class ReportPublicationFailureTests(unittest.TestCase):
             self.assertEqual(sibling.read_text(), 'keep')
 
 
+
+class ColumnIteratorTests(unittest.TestCase):
+    def test_one_shot_column_iterators_are_consumed_once_and_deduplicated(self):
+        from checker import check_csv_stream
+        text = 'x,y\n1,10\n2,20\n3,30\n4,40\n100,50\n'
+        actual = check_csv_stream(io.StringIO(text), iter(['x','x']), iter(['y','x','y']))
+        expected = check_csv_stream(io.StringIO(text), ['x'], ['y','x'])
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual['numeric']['x']['potential_outliers'], 1)
+        self.assertEqual(actual['numeric']['y']['potential_outliers'], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
