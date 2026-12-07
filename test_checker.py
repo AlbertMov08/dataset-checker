@@ -977,5 +977,21 @@ class HardLinkOutputTests(unittest.TestCase):
             self.assertEqual(set(root.iterdir()), {source, destination})
 
 
+
+class CircularReportTests(unittest.TestCase):
+    def test_circular_report_is_not_published_and_can_be_retried(self):
+        from checker import save_report
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            destination = root/'report.json'
+            report = {'rows': 1}
+            report['cycle'] = report
+            with self.assertRaisesRegex(ValueError, 'Circular reference'):
+                save_report(report, destination)
+            self.assertEqual(list(root.iterdir()), [])
+            save_report({'rows': 1}, destination)
+            self.assertEqual(json.loads(destination.read_text()), {'rows': 1})
+
+
 if __name__ == "__main__":
     unittest.main()
