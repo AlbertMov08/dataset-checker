@@ -959,5 +959,23 @@ class ColumnIteratorTests(unittest.TestCase):
         self.assertEqual(actual['numeric']['y']['potential_outliers'], 0)
 
 
+
+class HardLinkOutputTests(unittest.TestCase):
+    def test_existing_hard_link_cannot_be_used_as_report_destination(self):
+        import os
+        from checker import save_report
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, destination = root/'input.csv', root/'alias.json'
+            source.write_text('x\n1\n')
+            os.link(source, destination)
+            with self.assertRaises(FileExistsError):
+                save_report({'rows': 1}, destination)
+            self.assertEqual(source.read_text(), 'x\n1\n')
+            self.assertEqual(destination.read_bytes(), source.read_bytes())
+            self.assertTrue(source.samefile(destination))
+            self.assertEqual(set(root.iterdir()), {source, destination})
+
+
 if __name__ == "__main__":
     unittest.main()
