@@ -993,5 +993,20 @@ class CircularReportTests(unittest.TestCase):
             self.assertEqual(json.loads(destination.read_text()), {'rows': 1})
 
 
+
+class MultilineHeaderTests(unittest.TestCase):
+    def test_quoted_line_break_in_header_remains_one_column(self):
+        from checker import check_csv_stream, save_report
+        report = check_csv_stream(io.StringIO('"item\nname",amount\nA,2\nA,2\nB,4\n'), ['amount'])
+        self.assertEqual(report['columns'], ['item\nname', 'amount'])
+        self.assertEqual(report['missing'], {'item\nname': 0, 'amount': 0})
+        self.assertEqual(report['duplicates'], 1)
+        self.assertEqual(report['numeric']['amount']['mean'], 8/3)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'report.json'
+            save_report(report, path)
+            self.assertEqual(json.loads(path.read_text()), report)
+
+
 if __name__ == "__main__":
     unittest.main()
