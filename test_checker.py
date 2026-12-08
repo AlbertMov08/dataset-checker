@@ -1008,5 +1008,17 @@ class MultilineHeaderTests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()), report)
 
 
+
+class RepeatedHeaderDataTests(unittest.TestCase):
+    def test_header_shaped_records_are_not_silently_removed(self):
+        from checker import check_csv_stream
+        report = check_csv_stream(io.StringIO('name,city\nname,city\nname,city\nAna,North\n'))
+        self.assertEqual(report['rows'], 3)
+        self.assertEqual(report['duplicates'], 1)
+        self.assertEqual(report['missing'], {'name': 0, 'city': 0})
+        with self.assertRaisesRegex(ValueError, "needs a finite number"):
+            check_csv_stream(io.StringIO('amount\namount\n'), ['amount'])
+
+
 if __name__ == "__main__":
     unittest.main()
