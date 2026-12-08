@@ -113,4 +113,6 @@ install dependencies or run opt-in hardware or network checks.
 
 See STREAM_USAGE.md for decoded streams, UTF-8 BOM handling, and retry behavior.
 
+See SQL_USAGE.md for the row count comparison and its limits.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.
