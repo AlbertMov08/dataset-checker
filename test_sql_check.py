@@ -236,5 +236,23 @@ class SqlCheckTests(unittest.TestCase):
                 compare_row_counts(path)
 
 
+
+class SqlReadbackFailureTests(unittest.TestCase):
+    def test_failed_count_fetch_closes_database_and_preserves_input(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'sample.csv'
+            source = b'name,age,city\nAna,20,North\n'
+            path.write_bytes(source)
+            with patch('sql_check.sqlite3.connect') as connect:
+                connection = connect.return_value
+                connection.execute.return_value.fetchone.side_effect = sqlite3.OperationalError('read failed')
+                with self.assertRaisesRegex(sqlite3.OperationalError, 'read failed'):
+                    compare_row_counts(path)
+                connection.close.assert_called_once_with()
+            self.assertEqual(path.read_bytes(), source)
+            self.assertEqual(list(Path(folder).iterdir()), [path])
+
+
 if __name__ == "__main__":
     unittest.main()
