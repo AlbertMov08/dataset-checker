@@ -274,5 +274,20 @@ class SqlStoredValueTests(unittest.TestCase):
             self.assertEqual(stored, [tuple(row) for row in rows[1:]])
 
 
+
+class SqlMismatchStatusTests(unittest.TestCase):
+    def test_mismatch_is_visible_and_returns_failure_without_a_traceback(self):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        from sql_check import main
+        output, errors = io.StringIO(), io.StringIO()
+        with patch('sys.argv', ['sql_check.py']), patch('sql_check.compare_row_counts', return_value=(4, 3)), redirect_stdout(output), redirect_stderr(errors):
+            self.assertEqual(main(), 1)
+        self.assertIn('Python row count: 4', output.getvalue())
+        self.assertIn('SQLite row count: 3', output.getvalue())
+        self.assertIn('Counts match: False', output.getvalue())
+        self.assertEqual(errors.getvalue(), '')
+
+
 if __name__ == "__main__":
     unittest.main()
