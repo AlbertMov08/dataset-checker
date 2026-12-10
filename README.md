@@ -118,4 +118,7 @@ See SQL_USAGE.md for the row count comparison and its limits.
 
 See CONTRIBUTING.md for focused test commands and validation limits.
 
+
+See REPORT_FORMAT.md for JSON fields and null-value meanings.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.
