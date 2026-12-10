@@ -15,3 +15,5 @@ A new parsing case should distinguish a logical CSV record from a physical line.
 Output tests should check that an existing destination survives and that a failed export leaves no temporary file. A successful command exits zero even when it reports duplicates or missing values. That status describes completion, not dataset quality. The SQL example exits one when its two counts disagree.
 
 Keep changes small and use simple Python. Read AGENTS.md and PROJECT_NOTES.md before extending the learning scope. The next feature milestone remains the reviewed ML comparison.
+
+To use a specific virtual environment, run make check PYTHON=/absolute/path/to/venv/bin/python. The override affects every Python check in the target.

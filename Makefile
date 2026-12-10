@@ -1,6 +1,8 @@
+PYTHON ?= python3
+
 .PHONY: check
 
 check:
-	python3 -m unittest -v
-	python3 checker.py sample.csv
-	python3 sql_check.py
+	$(PYTHON) -m unittest -v
+	$(PYTHON) checker.py sample.csv
+	$(PYTHON) sql_check.py
