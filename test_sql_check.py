@@ -289,5 +289,26 @@ class SqlMismatchStatusTests(unittest.TestCase):
         self.assertEqual(errors.getvalue(), '')
 
 
+
+class SqlConnectionFailureTests(unittest.TestCase):
+    def test_cli_connection_failure_keeps_source_and_reports_operational_error(self):
+        import io
+        import sqlite3
+        from contextlib import redirect_stderr, redirect_stdout
+        from sql_check import main
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            original = b'name,age,city\nAna,20,Paris\n'
+            path.write_bytes(original)
+            output, errors = io.StringIO(), io.StringIO()
+            with patch('sys.argv', ['sql_check.py', str(path)]), patch('sql_check.sqlite3.connect', side_effect=sqlite3.OperationalError('cannot open database')), redirect_stdout(output), redirect_stderr(errors):
+                self.assertEqual(main(), 1)
+            self.assertEqual(output.getvalue(), '')
+            self.assertIn('Could not compare row counts: cannot open database', errors.getvalue())
+            self.assertNotIn('Traceback', errors.getvalue())
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(Path(folder).iterdir()), [path])
+
+
 if __name__ == "__main__":
     unittest.main()
