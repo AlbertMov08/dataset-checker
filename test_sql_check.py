@@ -254,5 +254,25 @@ class SqlReadbackFailureTests(unittest.TestCase):
             self.assertEqual(list(Path(folder).iterdir()), [path])
 
 
+
+class SqlStoredValueTests(unittest.TestCase):
+    def test_sqlite_keeps_numeric_looking_and_multiline_cells_as_text(self):
+        import sqlite3
+        connect = sqlite3.connect
+        stored = []
+        class InspectConnection(sqlite3.Connection):
+            def close(self):
+                stored.extend(self.execute('SELECT name, age, city FROM people').fetchall())
+                super().close()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            rows = [['name', 'age', 'city'], ['001', '00020', 'a\nb'], ['Zoë', '', '東京']]
+            with path.open('w', newline='', encoding='utf-8') as file:
+                csv.writer(file).writerows(rows)
+            with patch('sql_check.sqlite3.connect', side_effect=lambda name: connect(name, factory=InspectConnection)):
+                self.assertEqual(compare_row_counts(path), (2, 2))
+            self.assertEqual(stored, [tuple(row) for row in rows[1:]])
+
+
 if __name__ == "__main__":
     unittest.main()
