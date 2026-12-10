@@ -17,3 +17,5 @@ Output tests should check that an existing destination survives and that a faile
 Keep changes small and use simple Python. Read AGENTS.md and PROJECT_NOTES.md before extending the learning scope. The next feature milestone remains the reviewed ML comparison.
 
 To use a specific virtual environment, run make check PYTHON=/absolute/path/to/venv/bin/python. The override affects every Python check in the target.
+
+Run make test TEST_PATTERN=test_sql_check.py for a focused Python pass. The pattern is matched against filenames. Run make check before committing to include all tests and other project checks; make test alone does not run them.
