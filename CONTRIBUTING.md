@@ -1,0 +1,17 @@
+Checking a CSV change
+
+Run make check from the checkout. The examples use made-up rows and an in-memory SQLite database. No packages need to be installed.
+
+Run one CSV case with:
+
+    python3 -m unittest test_checker.CheckerTests.test_counts -v
+
+Run the SQL integration cases with:
+
+    python3 -m unittest test_sql_check -v
+
+A new parsing case should distinguish a logical CSV record from a physical line. Include the original bytes when checking embedded line breaks, encoding failures, or file preservation. Numerical summaries stay opt-in; identifiers and duplicate detection retain their original text.
+
+Output tests should check that an existing destination survives and that a failed export leaves no temporary file. A successful command exits zero even when it reports duplicates or missing values. That status describes completion, not dataset quality. The SQL example exits one when its two counts disagree.
+
+Keep changes small and use simple Python. Read AGENTS.md and PROJECT_NOTES.md before extending the learning scope. The next feature milestone remains the reviewed ML comparison.
