@@ -310,5 +310,21 @@ class SqlConnectionFailureTests(unittest.TestCase):
             self.assertEqual(list(Path(folder).iterdir()), [path])
 
 
+
+class SqlTableCreationFailureTests(unittest.TestCase):
+    def test_create_table_failure_closes_connection_before_any_insert(self):
+        import sqlite3
+        sample = Path(__file__).with_name('sample.csv')
+        before = sample.read_bytes()
+        with patch('sql_check.sqlite3.connect') as connect:
+            connection = connect.return_value
+            connection.execute.side_effect = sqlite3.OperationalError('table unavailable')
+            with self.assertRaisesRegex(sqlite3.OperationalError, 'table unavailable'):
+                compare_row_counts(sample)
+            connection.executemany.assert_not_called()
+            connection.close.assert_called_once_with()
+        self.assertEqual(sample.read_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
