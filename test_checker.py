@@ -1020,5 +1020,17 @@ class RepeatedHeaderDataTests(unittest.TestCase):
             check_csv_stream(io.StringIO('amount\namount\n'), ['amount'])
 
 
+
+class QuotedWhitespaceNumberTests(unittest.TestCase):
+    def test_quoted_numeric_whitespace_is_parsed_but_original_rows_determine_duplicates(self):
+        from io import StringIO
+        from checker import check_csv_stream
+        report = check_csv_stream(StringIO('amount\n" 2 "\n2\n" 2 "\n" "\n'), numeric_columns=['amount'])
+        self.assertEqual(report['rows'], 4)
+        self.assertEqual(report['duplicates'], 1)
+        self.assertEqual(report['missing'], {'amount': 1})
+        self.assertEqual(report['numeric']['amount'], {'count': 3, 'min': 2, 'max': 2, 'mean': 2})
+
+
 if __name__ == "__main__":
     unittest.main()
