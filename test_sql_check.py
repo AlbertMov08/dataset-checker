@@ -326,5 +326,20 @@ class SqlTableCreationFailureTests(unittest.TestCase):
         self.assertEqual(sample.read_bytes(), before)
 
 
+
+class SqlCancellationTests(unittest.TestCase):
+    def test_cancellation_during_insert_closes_database_and_retains_csv(self):
+        sample = Path(__file__).with_name('sample.csv')
+        original = sample.read_bytes()
+        with patch('sql_check.sqlite3.connect') as connect:
+            connection = connect.return_value
+            connection.executemany.side_effect = KeyboardInterrupt
+            with self.assertRaises(KeyboardInterrupt):
+                compare_row_counts(sample)
+            connection.close.assert_called_once_with()
+            self.assertEqual(connection.execute.call_count, 1)
+        self.assertEqual(sample.read_bytes(), original)
+
+
 if __name__ == "__main__":
     unittest.main()
