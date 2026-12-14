@@ -1032,5 +1032,21 @@ class QuotedWhitespaceNumberTests(unittest.TestCase):
         self.assertEqual(report['numeric']['amount'], {'count': 3, 'min': 2, 'max': 2, 'mean': 2})
 
 
+
+class FinalRecordTests(unittest.TestCase):
+    def test_unterminated_final_record_keeps_quoted_multiline_values_and_statistics(self):
+        from checker import check_csv_stream
+        for ending in ('\n', '\r\n', '\r'):
+            prefix = f'name,amount{ending}"Ana{ending}Lee",2{ending}'
+            final = f'"Ana{ending}Lee",2'
+            with self.subTest(ending=repr(ending)):
+                expected = check_csv_stream(io.StringIO(prefix+final+ending, newline=''), ['amount'])
+                actual = check_csv_stream(io.StringIO(prefix+final, newline=''), ['amount'])
+                self.assertEqual(actual, expected)
+                self.assertEqual(actual['rows'], 2)
+                self.assertEqual(actual['duplicates'], 1)
+                self.assertEqual(actual['numeric']['amount']['mean'], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
