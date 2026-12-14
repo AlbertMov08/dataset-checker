@@ -356,5 +356,23 @@ class SqlConnectionFailureTests(unittest.TestCase):
             self.assertEqual(compare_row_counts(path), (1, 1))
 
 
+
+class SqlTextPreservationTests(unittest.TestCase):
+    def test_loaded_rows_keep_leading_zeros_empty_cells_and_unicode(self):
+        import sqlite3
+        captured = []
+        class InspectConnection(sqlite3.Connection):
+            def close(self):
+                captured.extend(self.execute('SELECT name, age, city FROM people ORDER BY rowid').fetchall())
+                super().close()
+        real_connect = sqlite3.connect
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            path.write_text('name,age,city\nZoë,0020," North "\n李,,東京\n', encoding='utf-8')
+            with patch('sql_check.sqlite3.connect', side_effect=lambda name: real_connect(name, factory=InspectConnection)):
+                self.assertEqual(compare_row_counts(path), (2, 2))
+            self.assertEqual(captured, [('Zoë', '0020', ' North '), ('李', '', '東京')])
+
+
 if __name__ == "__main__":
     unittest.main()
