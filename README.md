@@ -124,4 +124,7 @@ See REPORT_FORMAT.md for JSON fields and null-value meanings.
 
 See EXIT_STATUS.md for shell exit codes and report findings.
 
+
+See NUMERIC_PRECISION.md for numeric precision and range limits.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.
