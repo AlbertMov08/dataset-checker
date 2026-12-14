@@ -341,5 +341,20 @@ class SqlCancellationTests(unittest.TestCase):
         self.assertEqual(sample.read_bytes(), original)
 
 
+
+class SqlConnectionFailureTests(unittest.TestCase):
+    def test_failed_database_open_keeps_source_and_can_be_retried(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            content = b'name,age,city\nAna,20,Paris\n'
+            path.write_bytes(content)
+            with patch('sql_check.sqlite3.connect', side_effect=sqlite3.OperationalError('open failed')):
+                with self.assertRaisesRegex(sqlite3.OperationalError, 'open failed'):
+                    compare_row_counts(path)
+            self.assertEqual(path.read_bytes(), content)
+            self.assertEqual(compare_row_counts(path), (1, 1))
+
+
 if __name__ == "__main__":
     unittest.main()
