@@ -1061,5 +1061,20 @@ class ColumnSelectionShapeTests(unittest.TestCase):
         self.assertEqual(report['numeric']['age']['mean'], 20)
 
 
+
+class FailedStreamOwnershipTests(unittest.TestCase):
+    def test_numeric_failure_keeps_caller_stream_open_for_a_non_numeric_retry(self):
+        from checker import check_csv_stream
+        source = io.StringIO('age\nunknown\n20\n')
+        with self.assertRaisesRegex(ValueError, 'finite number'):
+            check_csv_stream(source, ['age'])
+        self.assertFalse(source.closed)
+        source.seek(0)
+        report = check_csv_stream(source)
+        self.assertEqual(report['rows'], 2)
+        self.assertNotIn('numeric', report)
+        self.assertFalse(source.closed)
+
+
 if __name__ == "__main__":
     unittest.main()
