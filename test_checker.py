@@ -1076,5 +1076,22 @@ class FailedStreamOwnershipTests(unittest.TestCase):
         self.assertFalse(source.closed)
 
 
+
+class InterruptedReportTests(unittest.TestCase):
+    def test_interrupted_serialization_never_publishes_and_allows_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / 'report.json'
+            def interrupt(report, stream, **kwargs):
+                stream.write('{"rows":')
+                raise KeyboardInterrupt
+            with patch('checker.json.dump', side_effect=interrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    save_report({'rows': 2}, target)
+            self.assertEqual(list(root.iterdir()), [])
+            save_report({'rows': 2}, target)
+            self.assertEqual(json.loads(target.read_text()), {'rows': 2})
+
+
 if __name__ == "__main__":
     unittest.main()
