@@ -1048,5 +1048,18 @@ class FinalRecordTests(unittest.TestCase):
                 self.assertEqual(actual['numeric']['amount']['mean'], 2)
 
 
+
+class ColumnSelectionShapeTests(unittest.TestCase):
+    def test_bare_column_names_are_rejected_without_consuming_the_stream(self):
+        from checker import check_csv_stream
+        for kwargs in ({'numeric_columns': 'age'}, {'outlier_columns': 'age'}):
+            source = io.StringIO('age\n20\n')
+            with self.assertRaisesRegex(ValueError, 'sequence of column names'):
+                check_csv_stream(source, **kwargs)
+            self.assertEqual(source.tell(), 0)
+        report = check_csv_stream(io.StringIO('age\n20\n'), ['age'])
+        self.assertEqual(report['numeric']['age']['mean'], 20)
+
+
 if __name__ == "__main__":
     unittest.main()

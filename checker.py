@@ -63,6 +63,8 @@ def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=
     """Check a CSV from an open text stream positioned at the header."""
     if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in "\r\n":
         raise ValueError("The delimiter must be one character other than a line break.")
+    if isinstance(numeric_columns, (str, bytes)) or isinstance(outlier_columns, (str, bytes)):
+        raise ValueError("Use a sequence of column names, such as ['age'], rather than one string.")
     reader = csv.reader(file, delimiter=delimiter, strict=True)
     rows = csv_rows(reader)
     columns = []
