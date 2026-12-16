@@ -1108,5 +1108,19 @@ class DanglingReportLinkTests(unittest.TestCase):
             self.assertEqual(list(root.iterdir()), [link])
 
 
+
+class IteratorFailureTests(unittest.TestCase):
+    def test_nonseekable_source_failure_never_yields_partial_statistics(self):
+        from checker import check_csv_stream
+        def rows():
+            yield 'age\n'
+            yield '10\n'
+            raise OSError('source disconnected')
+        with self.assertRaisesRegex(OSError, 'source disconnected'):
+            check_csv_stream(rows(), ['age'])
+        report = check_csv_stream(iter(['age\n', '10\n', '20\n']), ['age'])
+        self.assertEqual(report['numeric']['age']['mean'], 15)
+
+
 if __name__ == "__main__":
     unittest.main()
