@@ -1093,5 +1093,20 @@ class InterruptedReportTests(unittest.TestCase):
             self.assertEqual(json.loads(target.read_text()), {'rows': 2})
 
 
+
+class DanglingReportLinkTests(unittest.TestCase):
+    def test_dangling_destination_cannot_be_replaced_or_followed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            missing = root / 'missing.json'
+            link = root / 'report.json'
+            link.symlink_to(missing)
+            with self.assertRaises(FileExistsError):
+                save_report({'rows': 1}, link)
+            self.assertTrue(link.is_symlink())
+            self.assertFalse(missing.exists())
+            self.assertEqual(list(root.iterdir()), [link])
+
+
 if __name__ == "__main__":
     unittest.main()
