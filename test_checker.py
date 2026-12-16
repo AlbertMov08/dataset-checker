@@ -1138,5 +1138,16 @@ class ReportOwnershipTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original)
 
 
+
+class RepeatedMeasurementTests(unittest.TestCase):
+    def test_duplicate_rows_remain_observations_in_the_mean(self):
+        from checker import check_csv_stream
+        report = check_csv_stream(io.StringIO('age\n0\n0\n0\n100\n'), ['age'], ['age'])
+        self.assertEqual(report['duplicates'], 2)
+        self.assertEqual(report['numeric']['age']['count'], 4)
+        self.assertEqual(report['numeric']['age']['mean'], 25)
+        self.assertEqual(report['numeric']['age']['potential_outliers'], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
