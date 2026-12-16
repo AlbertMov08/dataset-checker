@@ -1122,5 +1122,21 @@ class IteratorFailureTests(unittest.TestCase):
         self.assertEqual(report['numeric']['age']['mean'], 15)
 
 
+
+class ReportOwnershipTests(unittest.TestCase):
+    def test_editing_one_report_never_changes_source_or_future_checks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'source.csv'
+            original = b'age\n10\n20\n'
+            path.write_bytes(original)
+            baseline = check_csv(path, ['age'], ['age'])
+            edited = check_csv(path, ['age'], ['age'])
+            edited['columns'].clear()
+            edited['missing']['age'] = 100
+            edited['numeric']['age']['mean'] = -1
+            self.assertEqual(check_csv(path, ['age'], ['age']), baseline)
+            self.assertEqual(path.read_bytes(), original)
+
+
 if __name__ == "__main__":
     unittest.main()
