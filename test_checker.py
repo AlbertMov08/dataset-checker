@@ -1160,5 +1160,19 @@ class GeneratedColumnSelectionTests(unittest.TestCase):
         self.assertEqual(actual['numeric']['a']['potential_outliers'], 1)
 
 
+
+class UnicodeSpellingTests(unittest.TestCase):
+    def test_canonical_equivalents_are_not_silently_normalized(self):
+        from checker import check_csv_stream
+        composed, decomposed = 'caf\u00e9', 'cafe\u0301'
+        report = check_csv_stream(io.StringIO(f'{composed},{decomposed}\n{composed},1\n{decomposed},1\n{composed},1\n'))
+        self.assertEqual(report['columns'], [composed, decomposed])
+        self.assertEqual(report['duplicates'], 1)
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'unicode.json'
+            save_report(report, destination)
+            self.assertEqual(json.loads(destination.read_text()), report)
+
+
 if __name__ == "__main__":
     unittest.main()
