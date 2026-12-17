@@ -1149,5 +1149,16 @@ class RepeatedMeasurementTests(unittest.TestCase):
         self.assertEqual(report['numeric']['age']['potential_outliers'], 1)
 
 
+
+class GeneratedColumnSelectionTests(unittest.TestCase):
+    def test_generators_work_for_both_numeric_and_outlier_selection(self):
+        from checker import check_csv_stream
+        text = 'a,b\n1,2\n2,2\n3,2\n100,2\n'
+        expected = check_csv_stream(io.StringIO(text), ['a','b'], ['a'])
+        actual = check_csv_stream(io.StringIO(text), (x for x in ['a','b']), (x for x in ['a']))
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual['numeric']['a']['potential_outliers'], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
