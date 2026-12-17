@@ -374,5 +374,20 @@ class SqlTextPreservationTests(unittest.TestCase):
             self.assertEqual(captured, [('Zoë', '0020', ' North '), ('李', '', '東京')])
 
 
+
+class InterruptedSqlLoadTests(unittest.TestCase):
+    def test_interrupt_closes_database_and_preserves_input_for_retry(self):
+        sample = Path(__file__).with_name('sample.csv')
+        original = sample.read_bytes()
+        with patch('sql_check.sqlite3.connect') as connect:
+            connection = connect.return_value
+            connection.executemany.side_effect = KeyboardInterrupt
+            with self.assertRaises(KeyboardInterrupt):
+                compare_row_counts(sample)
+            connection.close.assert_called_once_with()
+        self.assertEqual(sample.read_bytes(), original)
+        self.assertEqual(compare_row_counts(sample), (4, 4))
+
+
 if __name__ == "__main__":
     unittest.main()
