@@ -65,6 +65,10 @@ def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=
         raise ValueError("The delimiter must be one character other than a line break.")
     if isinstance(numeric_columns, (str, bytes)) or isinstance(outlier_columns, (str, bytes)):
         raise ValueError("Use a sequence of column names, such as ['age'], rather than one string.")
+    numeric_columns = tuple(numeric_columns)
+    outlier_columns = tuple(outlier_columns)
+    if any(not isinstance(name, str) for name in (*numeric_columns, *outlier_columns)):
+        raise ValueError("Selected column names must be strings.")
     reader = csv.reader(file, delimiter=delimiter, strict=True)
     rows = csv_rows(reader)
     columns = []

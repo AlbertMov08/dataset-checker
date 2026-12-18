@@ -1188,5 +1188,19 @@ class StreamRetryOwnershipTests(unittest.TestCase):
         self.assertEqual(source.read(), 'age\nnot-a-number\n')
 
 
+
+class ColumnSelectorValidationTests(unittest.TestCase):
+    def test_malformed_names_fail_before_reading_and_generators_remain_supported(self):
+        from checker import check_csv_stream
+        for names in ([None], [True], [42], [[]], [{'age': 1}]):
+            for key in ('numeric_columns', 'outlier_columns'):
+                source = io.StringIO('age\n10\n')
+                with self.subTest(names=names, key=key):
+                    with self.assertRaisesRegex(ValueError, 'column names.*strings'):
+                        check_csv_stream(source, **{key: iter(names)})
+                    self.assertEqual(source.tell(), 0)
+                    self.assertFalse(source.closed)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,3 +21,18 @@ python3 -c 'from io import StringIO; from checker import check_csv_stream; print
 
 This reports two rows and an amount mean of 3.0. The standard path-based example
 and the planned ML comparison are described in README.md.
+
+Recovering after a stream validation error
+
+The checker leaves a caller-owned stream open on failure, but does not rewind
+it. A numeric selection must contain string names. Validate that selection
+before opening an expensive source; malformed names fail before any reads.
+
+For an explicit second pass that counts text rather than summarizing numbers:
+
+python3 -c 'from io import StringIO; from checker import check_csv_stream; source = StringIO("age\nunknown\n"); print(check_csv_stream(source)); source.seek(0); print(check_csv_stream(source))'
+
+This repeats a text-only check. In a program that catches ValueError from a
+numeric pass, seek(0) before the text-only retry. A pipe or single-pass generator
+cannot be rewound; reopen its source instead. Neither retry changes the source
+cells or makes invalid numeric text a valid measurement.
