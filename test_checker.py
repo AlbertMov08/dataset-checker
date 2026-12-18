@@ -1174,5 +1174,19 @@ class UnicodeSpellingTests(unittest.TestCase):
             self.assertEqual(json.loads(destination.read_text()), report)
 
 
+
+class StreamRetryOwnershipTests(unittest.TestCase):
+    def test_failed_validation_leaves_caller_stream_open_for_explicit_retry(self):
+        from checker import check_csv_stream
+        source = io.StringIO('age\nnot-a-number\n')
+        with self.assertRaises(ValueError):
+            check_csv_stream(source, numeric_columns=['age'])
+        self.assertFalse(source.closed)
+        source.seek(0)
+        self.assertEqual(check_csv_stream(source)['rows'], 1)
+        source.seek(0)
+        self.assertEqual(source.read(), 'age\nnot-a-number\n')
+
+
 if __name__ == "__main__":
     unittest.main()
