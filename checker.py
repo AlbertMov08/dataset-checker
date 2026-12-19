@@ -183,7 +183,7 @@ def save_report(report, path):
 
 def main():
     parser = argparse.ArgumentParser(description="Check a CSV for basic data problems.")
-    parser.add_argument("path", help="CSV file to check")
+    parser.add_argument("path", help="CSV file to check, or - for standard input")
     parser.add_argument(
         "--delimiter", choices=DELIMITERS, default="comma",
         help="Field separator (default: comma)",
@@ -200,10 +200,16 @@ def main():
     args = parser.parse_args()
 
     try:
-        report = check_csv(
-            args.path, args.numeric_column, args.outlier_column,
-            delimiter=DELIMITERS[args.delimiter],
-        )
+        if args.path == "-":
+            report = check_csv_stream(
+                sys.stdin, args.numeric_column, args.outlier_column,
+                delimiter=DELIMITERS[args.delimiter],
+            )
+        else:
+            report = check_csv(
+                args.path, args.numeric_column, args.outlier_column,
+                delimiter=DELIMITERS[args.delimiter],
+            )
     except UnicodeDecodeError:
         print("Could not check the file: the CSV must use UTF-8 encoding.", file=sys.stderr)
         return 1

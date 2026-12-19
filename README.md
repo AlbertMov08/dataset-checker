@@ -130,4 +130,8 @@ See NUMERIC_PRECISION.md for numeric precision and range limits.
 
 See RESOURCE_LIMITS.md for memory use and field-size limits.
 
+Use - as the input path to read a UTF-8 text pipeline. The same delimiter and numeric options apply; the command does not close standard input. For example:
+
+printf 'age\n2\n4\n' | python3 checker.py - --numeric-column age
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.

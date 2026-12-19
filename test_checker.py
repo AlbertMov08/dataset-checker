@@ -1202,5 +1202,25 @@ class ColumnSelectorValidationTests(unittest.TestCase):
                     self.assertFalse(source.closed)
 
 
+
+class StandardInputCommandTests(unittest.TestCase):
+    def test_pipe_reports_numeric_values_and_preserves_caller_stream(self):
+        from checker import main
+        from contextlib import redirect_stdout
+        source = io.StringIO('age;city\n2;A\n4;B\n')
+        output = io.StringIO()
+        with patch('sys.argv', ['checker.py', '-', '--delimiter', 'semicolon', '--numeric-column', 'age']), patch('sys.stdin', source), redirect_stdout(output):
+            self.assertEqual(main(), 0)
+        self.assertFalse(source.closed)
+        self.assertIn('Rows: 2', output.getvalue())
+        self.assertIn('mean=3', output.getvalue())
+
+    def test_bad_pipe_does_not_publish_a_report(self):
+        result = subprocess.run([sys.executable, 'checker.py', '-', '--numeric-column', 'age'], input='age\ninvalid\n', text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Line 2', result.stderr)
+        self.assertEqual(result.stdout, '')
+
+
 if __name__ == "__main__":
     unittest.main()
