@@ -1222,5 +1222,22 @@ class StandardInputCommandTests(unittest.TestCase):
         self.assertEqual(result.stdout, '')
 
 
+
+class JsonOutputCommandTests(unittest.TestCase):
+    def test_machine_output_matches_the_published_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'report.json'
+            command = [sys.executable, 'checker.py', '-', '--json', '--numeric-column', 'age', '--output', str(output)]
+            result = subprocess.run(command, input='age\n2\n4\n', text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report, json.loads(output.read_text()))
+            self.assertEqual(report['numeric']['age']['mean'], 3)
+            again = subprocess.run(command, input='age\n6\n', text=True, capture_output=True)
+            self.assertEqual(again.returncode, 1)
+            self.assertEqual(again.stdout, '')
+            self.assertEqual(json.loads(output.read_text()), report)
+
+
 if __name__ == "__main__":
     unittest.main()

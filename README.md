@@ -134,4 +134,6 @@ Use - as the input path to read a UTF-8 text pipeline. The same delimiter and nu
 
 printf 'age\n2\n4\n' | python3 checker.py - --numeric-column age
 
+Use --json for one JSON report on standard output, with diagnostics on standard error. With --output, stdout is emitted only after the file is saved successfully.
+
 Next step: choose a small, clearly labeled synthetic dataset with reviewed normal and anomalous cases for an ML comparison.

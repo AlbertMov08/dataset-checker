@@ -197,6 +197,7 @@ def main():
         "--outlier-column", action="append", default=[], metavar="NAME",
         help="Count potential outliers using the 1.5 IQR rule; repeat for more columns",
     )
+    parser.add_argument("--json", action="store_true", help="Print only the report JSON on standard output")
     args = parser.parse_args()
 
     try:
@@ -216,6 +217,16 @@ def main():
     except (OSError, ValueError, csv.Error) as error:
         print(f"Could not check the file: {terminal_name(str(error))}", file=sys.stderr)
         return 1
+
+    if args.json:
+        if args.output is not None:
+            try:
+                save_report(report, args.output)
+            except (OSError, ValueError) as error:
+                print(f"Could not save the report: {terminal_name(str(error))}", file=sys.stderr)
+                return 1
+        print(json.dumps(report, allow_nan=False, indent=2))
+        return 0
 
     print(f"Rows: {report['rows']}")
     print(f"Columns: {len(report['columns'])}")
