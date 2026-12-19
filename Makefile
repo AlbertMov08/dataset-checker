@@ -11,3 +11,7 @@ TEST_PATTERN ?= test*.py
 
 test:
 	$(PYTHON) -m unittest discover -p "$(TEST_PATTERN)" -v
+
+.PHONY: smoke
+smoke:
+	$(PYTHON) smoke_checker.py

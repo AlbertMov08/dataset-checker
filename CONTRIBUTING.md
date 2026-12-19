@@ -19,3 +19,5 @@ Keep changes small and use simple Python. Read AGENTS.md and PROJECT_NOTES.md be
 To use a specific virtual environment, run make check PYTHON=/absolute/path/to/venv/bin/python. The override affects every Python check in the target.
 
 Run make test TEST_PATTERN=test_sql_check.py for a focused Python pass. The pattern is matched against filenames. Run make check before committing to include all tests and other project checks; make test alone does not run them.
+
+Run make smoke to check piped input, JSON output, failed numeric validation, and preservation of an existing report through child processes. The synthetic input and report are temporary.
