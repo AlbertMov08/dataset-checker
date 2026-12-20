@@ -1268,5 +1268,22 @@ class SpecialCsvPathTests(unittest.TestCase):
                 self.assertTrue(stat.S_ISFIFO(path.stat().st_mode))
 
 
+
+class PipeEncodingTests(unittest.TestCase):
+    def test_invalid_utf8_pipe_is_rejected_without_publishing_json(self):
+        import os
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'report.json'
+            result = subprocess.run([sys.executable, 'checker.py', '-', '--json', '--output', str(destination)], input=b'name\n\xff\n', capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, b'')
+            self.assertIn(b'UTF-8', result.stderr)
+            self.assertEqual(list(Path(folder).iterdir()), [])
+        environment = dict(os.environ, PYTHONIOENCODING='ascii')
+        valid = subprocess.run([sys.executable, 'checker.py', '-', '--json'], input='name\nAna\nZoë\n'.encode(), capture_output=True, timeout=5, env=environment)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertEqual(json.loads(valid.stdout)['rows'], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

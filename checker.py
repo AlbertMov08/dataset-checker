@@ -2,6 +2,7 @@ import argparse
 import csv
 from decimal import Context, Decimal, InvalidOperation, localcontext
 import json
+from io import TextIOWrapper
 import math
 import os
 from stat import S_ISREG
@@ -195,6 +196,18 @@ def save_report(report, path):
         os.unlink(temporary.name)
 
 
+def stdin_lines(source):
+    if not hasattr(source, "buffer"):
+        for index, line in enumerate(source):
+            yield line.removeprefix("\ufeff") if index == 0 else line
+        return
+    decoded = TextIOWrapper(source.buffer, encoding="utf-8-sig", errors="strict", newline="")
+    try:
+        yield from decoded
+    finally:
+        decoded.detach()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Check a CSV for basic data problems.")
     parser.add_argument("path", help="CSV file to check, or - for standard input")
@@ -217,8 +230,7 @@ def main():
     try:
         if args.path == "-":
             report = check_csv_stream(
-                (line.removeprefix("\ufeff") if index == 0 else line
-                 for index, line in enumerate(sys.stdin)),
+                stdin_lines(sys.stdin),
                 args.numeric_column, args.outlier_column,
                 delimiter=DELIMITERS[args.delimiter],
             )

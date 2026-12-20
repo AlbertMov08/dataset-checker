@@ -5,6 +5,8 @@ accepts text that has already been decoded, starting at its header. Open an
 existing file with encoding="utf-8-sig" and newline="" to match check_csv.
 A raw binary stream is not a decoded CSV source.
 
+The command-line - input decodes bytes as strict UTF-8 regardless of the terminal locale. Invalid bytes fail before a report is published. The caller-owned input stays open.
+
 The command-line - input removes one initial BOM, matching file decoding, including before a quoted header. Later BOM characters remain source content.
 
 The stream function does not strip a leading BOM from decoded text. If a
