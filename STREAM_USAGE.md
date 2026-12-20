@@ -5,6 +5,8 @@ accepts text that has already been decoded, starting at its header. Open an
 existing file with encoding="utf-8-sig" and newline="" to match check_csv.
 A raw binary stream is not a decoded CSV source.
 
+The command-line - input removes one initial BOM, matching file decoding, including before a quoted header. Later BOM characters remain source content.
+
 The stream function does not strip a leading BOM from decoded text. If a
 StringIO contains that character, it becomes part of the first column name.
 Use the file decoder to remove a file-prefix BOM. Do not strip BOM characters

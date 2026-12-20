@@ -203,7 +203,9 @@ def main():
     try:
         if args.path == "-":
             report = check_csv_stream(
-                sys.stdin, args.numeric_column, args.outlier_column,
+                (line.removeprefix("\ufeff") if index == 0 else line
+                 for index, line in enumerate(sys.stdin)),
+                args.numeric_column, args.outlier_column,
                 delimiter=DELIMITERS[args.delimiter],
             )
         else:

@@ -1239,5 +1239,17 @@ class JsonOutputCommandTests(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text()), report)
 
 
+
+class PipeBomTests(unittest.TestCase):
+    def test_bom_before_a_quoted_header_matches_file_decoding(self):
+        text = '\ufeff"age",note\n2,\ufeffkeep\n4,ok\n'
+        result = subprocess.run([sys.executable, 'checker.py', '-', '--json', '--numeric-column', 'age'], input=text, text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['columns'], ['age', 'note'])
+        self.assertEqual(report['numeric']['age']['mean'], 3)
+        self.assertEqual(report['rows'], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
