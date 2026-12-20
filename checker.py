@@ -4,6 +4,7 @@ from decimal import Context, Decimal, InvalidOperation, localcontext
 import json
 import math
 import os
+from stat import S_ISREG
 from pathlib import Path
 from statistics import mean, quantiles
 import sys
@@ -53,9 +54,22 @@ def line_label(start, end):
     return f"Line {start}" if start == end else f"Lines {start}–{end}"
 
 
+def open_csv(path):
+    def opener(name, flags):
+        return os.open(name, flags | getattr(os, "O_NONBLOCK", 0))
+    file = open(path, newline="", encoding="utf-8-sig", opener=opener)
+    try:
+        if not S_ISREG(os.fstat(file.fileno()).st_mode):
+            raise ValueError("CSV path must point to a regular file; use - for piped input.")
+    except BaseException:
+        file.close()
+        raise
+    return file
+
+
 def check_csv(path, numeric_columns=(), outlier_columns=(), *, delimiter=","):
     """Count missing cells and repeated rows in a CSV."""
-    with open(path, newline="", encoding="utf-8-sig") as file:
+    with open_csv(path) as file:
         return check_csv_stream(file, numeric_columns, outlier_columns, delimiter=delimiter)
 
 

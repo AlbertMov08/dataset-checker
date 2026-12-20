@@ -5,7 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from checker import DELIMITERS, check_csv_stream, terminal_name
+from checker import DELIMITERS, check_csv_stream, terminal_name, open_csv
 
 
 def file_version(file):
@@ -14,7 +14,7 @@ def file_version(file):
 
 
 def compare_row_counts(path, *, delimiter=","):
-    with open(path, newline="", encoding="utf-8-sig") as file:
+    with open_csv(path) as file:
         version = file_version(file)
         report = check_csv_stream(file, delimiter=delimiter)
         if report["columns"] != ["name", "age", "city"]:

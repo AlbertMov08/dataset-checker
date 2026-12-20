@@ -1,4 +1,5 @@
 Resource limits
+CSV path arguments must be regular files. Named pipes and devices are rejected before reading; use checker.py - for an intentional pipeline.
 
 check_csv_stream reads records in one pass, but the report is not constant-memory. It stores every distinct original row for exact duplicate detection. Explicit numeric and outlier columns also keep each nonblank parsed value until the statistics are computed. Repeated rows therefore still add numeric samples even when the duplicate set does not grow.
 

@@ -1251,5 +1251,22 @@ class PipeBomTests(unittest.TestCase):
         self.assertEqual(report['rows'], 2)
 
 
+
+class SpecialCsvPathTests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(__import__('os'), 'mkfifo'), 'requires named pipes')
+    def test_commands_reject_fifo_without_waiting_and_preserve_it(self):
+        import os
+        import stat
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'source.pipe'
+            os.mkfifo(path)
+            for command in ('checker.py', 'sql_check.py'):
+                result = subprocess.run([sys.executable, command, str(path)], text=True, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('regular file', result.stderr)
+                self.assertTrue(stat.S_ISFIFO(path.stat().st_mode))
+
+
 if __name__ == "__main__":
     unittest.main()
