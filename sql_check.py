@@ -67,4 +67,14 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import os
+    import sys
+    try:
+        result = main()
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # Avoid a second failure when Python flushes stdout during shutdown.
+        with open(os.devnull, "w") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        result = 1
+    raise SystemExit(result)

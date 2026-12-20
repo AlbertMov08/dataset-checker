@@ -1285,5 +1285,26 @@ class PipeEncodingTests(unittest.TestCase):
         self.assertEqual(json.loads(valid.stdout)['rows'], 2)
 
 
+
+class ClosedOutputPipeTests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(__import__('os'), 'pipe'), 'requires file descriptor pipes')
+    def test_closed_consumer_returns_failure_without_a_traceback(self):
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            commands = [[sys.executable, script, 'sample.csv'] for script in ('checker.py', 'sql_check.py')]
+            for command in commands:
+                reader, writer = os.pipe()
+                os.close(reader)
+                try:
+                    result = subprocess.run(command, stdout=writer, stderr=subprocess.PIPE, timeout=15)
+                finally:
+                    os.close(writer)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stderr, b'')
+
+
 if __name__ == "__main__":
     unittest.main()
