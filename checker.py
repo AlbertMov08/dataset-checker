@@ -239,6 +239,9 @@ def main():
                 args.path, args.numeric_column, args.outlier_column,
                 delimiter=DELIMITERS[args.delimiter],
             )
+    except KeyboardInterrupt:
+        print("CSV check interrupted.", file=sys.stderr)
+        return 130
     except UnicodeDecodeError:
         print("Could not check the file: the CSV must use UTF-8 encoding.", file=sys.stderr)
         return 1

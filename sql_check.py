@@ -54,6 +54,9 @@ def main():
     args = parser.parse_args()
     try:
         python_count, sql_count = compare_row_counts(args.path, delimiter=DELIMITERS[args.delimiter])
+    except KeyboardInterrupt:
+        print("Row comparison interrupted.", file=sys.stderr)
+        return 130
     except UnicodeDecodeError:
         print("Could not compare row counts: the CSV must use UTF-8 encoding.", file=sys.stderr)
         return 1

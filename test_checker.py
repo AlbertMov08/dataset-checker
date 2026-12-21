@@ -1306,5 +1306,16 @@ class ClosedOutputPipeTests(unittest.TestCase):
                 self.assertEqual(result.stderr, b'')
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+
+class InterruptedCommandTests(unittest.TestCase):
+    def test_interruptions_return_130_without_publishing_or_printing_counts(self):
+        import checker
+        from contextlib import redirect_stdout, redirect_stderr
+        import sql_check
+        for module, function in ((checker, 'check_csv'), (sql_check, 'compare_row_counts')):
+            output, error = io.StringIO(), io.StringIO()
+            with patch('sys.argv', ['check', 'unused.csv']), patch.object(module, function, side_effect=KeyboardInterrupt), redirect_stdout(output), redirect_stderr(error):
+                self.assertEqual(module.main(), 130)
+            self.assertEqual(output.getvalue(), '')
+            self.assertIn('interrupted', error.getvalue())
