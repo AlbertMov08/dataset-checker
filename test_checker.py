@@ -1319,3 +1319,18 @@ class InterruptedCommandTests(unittest.TestCase):
                 self.assertEqual(module.main(), 130)
             self.assertEqual(output.getvalue(), '')
             self.assertIn('interrupted', error.getvalue())
+
+class MultilinePipeTests(unittest.TestCase):
+    def test_binary_stdin_preserves_embedded_crlf_and_duplicate_records(self):
+        content = b'\xef\xbb\xbfname,note\r\nAna,"line one\r\nline two"\r\nAna,"line one\r\nline two"\r\n'
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'input.csv'
+            path.write_bytes(content)
+            reports = []
+            for name in ('-', str(path)):
+                result = subprocess.run([sys.executable, 'checker.py', name, '--json'], input=content if name == '-' else None, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                reports.append(json.loads(result.stdout))
+            self.assertEqual(reports[0], reports[1])
+            self.assertEqual(reports[0]['rows'], 2)
+            self.assertEqual(reports[0]['duplicates'], 1)
