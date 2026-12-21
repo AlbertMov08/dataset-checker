@@ -1334,3 +1334,21 @@ class MultilinePipeTests(unittest.TestCase):
             self.assertEqual(reports[0], reports[1])
             self.assertEqual(reports[0]['rows'], 2)
             self.assertEqual(reports[0]['duplicates'], 1)
+
+class BinaryStdinOwnershipTests(unittest.TestCase):
+    def test_failed_pipe_validation_leaves_the_callers_buffer_open_for_retry(self):
+        import checker
+        import gc
+        from contextlib import redirect_stdout, redirect_stderr
+        raw = io.BytesIO(b'age\ninvalid\n')
+        source = io.TextIOWrapper(raw, encoding='utf-8')
+        output, error = io.StringIO(), io.StringIO()
+        with patch('sys.argv', ['checker.py', '-', '--numeric-column', 'age']), patch('sys.stdin', source), redirect_stdout(output), redirect_stderr(error):
+            self.assertEqual(checker.main(), 1)
+        gc.collect()
+        self.assertFalse(raw.closed)
+        self.assertFalse(source.closed)
+        raw.seek(0)
+        self.assertEqual(source.read(), 'age\ninvalid\n')
+        self.assertEqual(output.getvalue(), '')
+        source.close()

@@ -1,4 +1,5 @@
 import argparse
+from contextlib import closing
 import csv
 from decimal import Context, Decimal, InvalidOperation, localcontext
 import json
@@ -203,7 +204,8 @@ def stdin_lines(source):
         return
     decoded = TextIOWrapper(source.buffer, encoding="utf-8-sig", errors="strict", newline="")
     try:
-        yield from decoded
+        for line in decoded:
+            yield line
     finally:
         decoded.detach()
 
@@ -229,11 +231,11 @@ def main():
 
     try:
         if args.path == "-":
-            report = check_csv_stream(
-                stdin_lines(sys.stdin),
-                args.numeric_column, args.outlier_column,
-                delimiter=DELIMITERS[args.delimiter],
-            )
+            with closing(stdin_lines(sys.stdin)) as lines:
+                report = check_csv_stream(
+                    lines, args.numeric_column, args.outlier_column,
+                    delimiter=DELIMITERS[args.delimiter],
+                )
         else:
             report = check_csv(
                 args.path, args.numeric_column, args.outlier_column,
