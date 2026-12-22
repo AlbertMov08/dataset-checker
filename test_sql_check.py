@@ -391,3 +391,22 @@ class InterruptedSqlLoadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestoredTimestampTests(unittest.TestCase):
+    def test_same_size_edit_with_restored_mtime_is_not_reported_as_consistent(self):
+        import os
+        from checker import check_csv_stream as validate
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            path.write_text('name,age,city\nAna,20,Paris\n')
+            before = path.stat()
+            def edit_after_validation(file, **kwargs):
+                report = validate(file, **kwargs)
+                path.write_text('name,age,city\nZoe,20,Paris\n')
+                os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+                return report
+            with patch('sql_check.check_csv_stream', side_effect=edit_after_validation):
+                with self.assertRaisesRegex(ValueError, 'changed during the comparison'):
+                    compare_row_counts(path)
+            self.assertIn('Zoe', path.read_text())

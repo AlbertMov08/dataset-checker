@@ -10,7 +10,7 @@ from checker import DELIMITERS, check_csv_stream, terminal_name, open_csv
 
 def file_version(file):
     info = os.fstat(file.fileno())
-    return info.st_size, info.st_mtime_ns
+    return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_nlink
 
 
 def compare_row_counts(path, *, delimiter=","):
@@ -37,7 +37,9 @@ def compare_row_counts(path, *, delimiter=","):
             sql_count = connection.execute("SELECT COUNT(*) FROM people").fetchone()[0]
         finally:
             connection.close()
-        if file_version(file) != version:
+        after = file_version(file)
+        # Replacing the path can unlink the still-open original without editing it.
+        if after[:2] != version[:2] or (after[3] == version[3] and after[2] != version[2]):
             raise ValueError("The file changed during the comparison. Run the check again.")
 
     return report["rows"], sql_count
