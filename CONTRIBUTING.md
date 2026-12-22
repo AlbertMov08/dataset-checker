@@ -21,3 +21,5 @@ To use a specific virtual environment, run make check PYTHON=/absolute/path/to/v
 Run make test TEST_PATTERN=test_sql_check.py for a focused Python pass. The pattern is matched against filenames. Run make check before committing to include all tests and other project checks; make test alone does not run them.
 
 Run make smoke to check piped input, JSON output, failed numeric validation, and preservation of an existing report through child processes. The synthetic input and report are temporary.
+
+Run make smoke-sql to compare temporary quoted multiline CSV records through the actual SQLite command for all supported separators. It checks JSON output, input preservation, the default sample from another working directory, and the absence of persistent database files.

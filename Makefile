@@ -15,3 +15,7 @@ test:
 .PHONY: smoke
 smoke:
 	$(PYTHON) smoke_checker.py
+
+.PHONY: smoke-sql
+smoke-sql:
+	$(PYTHON) smoke_sql.py
