@@ -410,3 +410,22 @@ class RestoredTimestampTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'changed during the comparison'):
                     compare_row_counts(path)
             self.assertIn('Zoe', path.read_text())
+
+
+class JsonCountTests(unittest.TestCase):
+    def test_json_command_emits_counts_only_and_no_partial_json_on_failure(self):
+        import json
+        script = Path(__file__).with_name('sql_check.py')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.csv'
+            for content, expected in (('name,age,city\nAna,20,Paris\n', 0), ('bad\n', 1)):
+                path.write_text(content)
+                result = subprocess.run([sys.executable, str(script), str(path), '--json'], capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, expected)
+                if expected:
+                    self.assertEqual(result.stdout, '')
+                    self.assertIn('Could not compare', result.stderr)
+                else:
+                    self.assertEqual(json.loads(result.stdout), {'python_count': 1, 'sqlite_count': 1, 'match': True})
+                    self.assertEqual(result.stderr, '')
+                self.assertEqual(path.read_text(), content)

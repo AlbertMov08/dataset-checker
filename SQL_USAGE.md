@@ -21,3 +21,7 @@ its size or modification time during the comparison cause an error. Keep the
 source unchanged during the command; this check is not a file lock or a full
 content-integrity proof. The command writes no database file and leaves the
 source CSV intact. Successful output ends with Counts match: True.
+
+For scripts, add --json to return python_count, sqlite_count and match in one object. Failed validation prints no JSON on stdout and keeps the diagnostic on stderr.
+
+python3 sql_check.py sample.csv --json

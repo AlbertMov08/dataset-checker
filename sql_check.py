@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 import os
 import sqlite3
 import sys
@@ -53,6 +54,7 @@ def main():
         "--delimiter", choices=DELIMITERS, default="comma",
         help="Field separator (default: comma)",
     )
+    parser.add_argument("--json", action="store_true", help="Write counts as one JSON object")
     args = parser.parse_args()
     try:
         python_count, sql_count = compare_row_counts(args.path, delimiter=DELIMITERS[args.delimiter])
@@ -65,9 +67,12 @@ def main():
     except (OSError, ValueError, csv.Error, sqlite3.Error) as error:
         print(f"Could not compare row counts: {terminal_name(str(error))}", file=sys.stderr)
         return 1
-    print(f"Python row count: {python_count}")
-    print(f"SQLite row count: {sql_count}")
-    print(f"Counts match: {python_count == sql_count}")
+    if args.json:
+        print(json.dumps({"python_count": python_count, "sqlite_count": sql_count, "match": python_count == sql_count}))
+    else:
+        print(f"Python row count: {python_count}")
+        print(f"SQLite row count: {sql_count}")
+        print(f"Counts match: {python_count == sql_count}")
     return int(python_count != sql_count)
 
 
