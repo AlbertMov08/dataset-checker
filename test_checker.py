@@ -1402,3 +1402,22 @@ class FileReadConsistencyTests(unittest.TestCase):
                 return report
             with patch("checker.check_csv_stream", side_effect=replaced):
                 self.assertEqual(check_csv(path)["columns"], ["x"])
+
+
+class QualityExitTests(unittest.TestCase):
+    def test_ci_mode_preserves_complete_reports_and_distinguishes_parse_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, output = Path(folder) / "input.csv", Path(folder) / "report.json"
+            for data, expected in (("x\n1\n", 0), ("x\n1\n1\n", 2), ("x,y\n1,\n", 2), ("x\n1,2\n", 1)):
+                source.write_text(data)
+                command = [sys.executable, "checker.py", str(source), "--json", "--fail-on-issues"]
+                result = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                if expected != 1:
+                    self.assertIn("rows", json.loads(result.stdout))
+                else:
+                    self.assertEqual(result.stdout, "")
+            source.write_text("x\n1\n1\n")
+            result = subprocess.run([sys.executable, "checker.py", str(source), "--fail-on-issues", "--output", str(output)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(output.read_text())["duplicates"], 1)

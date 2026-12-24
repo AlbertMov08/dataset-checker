@@ -242,6 +242,7 @@ def main():
     )
     parser.add_argument("--json", action="store_true", help="Print only the report JSON on standard output")
     parser.add_argument("--max-rows", type=int, help="Stop without a report if data rows exceed this limit")
+    parser.add_argument("--fail-on-issues", action="store_true", help="Return 2 for missing cells, duplicates or selected outliers")
     args = parser.parse_args()
 
     try:
@@ -266,6 +267,10 @@ def main():
         print(f"Could not check the file: {terminal_name(str(error))}", file=sys.stderr)
         return 1
 
+    issues = (report["duplicates"] > 0 or any(report["missing"].values())
+              or any((summary.get("potential_outliers") or 0) > 0
+                     for summary in report.get("numeric", {}).values()))
+    status = 2 if args.fail_on_issues and issues else 0
     if args.json:
         if args.output is not None:
             try:
@@ -274,7 +279,7 @@ def main():
                 print(f"Could not save the report: {terminal_name(str(error))}", file=sys.stderr)
                 return 1
         print(json.dumps(report, allow_nan=False, indent=2))
-        return 0
+        return status
 
     print(f"Rows: {report['rows']}")
     print(f"Columns: {len(report['columns'])}")
@@ -304,7 +309,7 @@ def main():
             print(f"Could not save the report: {terminal_name(str(error))}", file=sys.stderr)
             return 1
         print(f"Report saved to {terminal_name(args.output)}")
-    return 0
+    return status
 
 
 if __name__ == "__main__":

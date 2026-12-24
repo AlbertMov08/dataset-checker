@@ -11,3 +11,5 @@ python3 checker.py sample.csv && echo "Check completed; review the findings"
 Check the exit status immediately after the Python command, before another command replaces it. Terminal totals can already have printed when saving the JSON report fails. Treat the exit status and existence of the requested new report together; printed totals alone do not prove publication.
 
 Use a fresh --output filename and keep stderr when troubleshooting. Existing report files are preserved. This is a small-file learning tool, not a policy engine; the planned ML comparison remains the next step.
+
+With --fail-on-issues, checker.py returns 2 after a complete report finds missing values, duplicate rows, or selected IQR outliers. Without that option, those findings still return 0. A failed parse or output publication returns 1 and takes precedence.
