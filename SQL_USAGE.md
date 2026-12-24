@@ -25,3 +25,5 @@ source CSV intact. Successful output ends with Counts match: True.
 For scripts, add --json to return python_count, sqlite_count and match in one object. Failed validation prints no JSON on stdout and keeps the diagnostic on stderr.
 
 python3 sql_check.py sample.csv --json
+
+Use --max-rows 10000 to reject a larger CSV during the validation pass, before opening SQLite. Library callers can pass max_rows to compare_row_counts. Limit failures publish no counts and leave the CSV intact.

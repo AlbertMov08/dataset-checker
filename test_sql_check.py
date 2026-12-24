@@ -429,3 +429,21 @@ class JsonCountTests(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout), {'python_count': 1, 'sqlite_count': 1, 'match': True})
                     self.assertEqual(result.stderr, '')
                 self.assertEqual(path.read_text(), content)
+
+
+class SqlRowLimitTests(unittest.TestCase):
+    def test_limit_is_checked_before_sqlite_opens_and_preserves_input(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "people.csv"
+            content = "name,age,city\nAna,20,Paris\nSam,21,Rome\n"
+            path.write_text(content)
+            with patch("sql_check.sqlite3.connect") as connect:
+                with self.assertRaisesRegex(ValueError, "row limit"):
+                    compare_row_counts(path, max_rows=1)
+                connect.assert_not_called()
+            self.assertEqual(compare_row_counts(path, max_rows=2), (2, 2))
+            self.assertEqual(path.read_text(), content)
+            result = subprocess.run([sys.executable, "sql_check.py", str(path), "--max-rows", "1", "--json"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("row limit", result.stderr)

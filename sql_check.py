@@ -10,10 +10,10 @@ from checker import DELIMITERS, check_csv_stream, terminal_name, open_csv, file_
 
 
 
-def compare_row_counts(path, *, delimiter=","):
+def compare_row_counts(path, *, delimiter=",", max_rows=None):
     with open_csv(path) as file:
         version = file_version(file)
-        report = check_csv_stream(file, delimiter=delimiter)
+        report = check_csv_stream(file, delimiter=delimiter, max_rows=max_rows)
         if report["columns"] != ["name", "age", "city"]:
             raise ValueError("This example needs name, age, city columns in that order.")
 
@@ -51,9 +51,10 @@ def main():
         help="Field separator (default: comma)",
     )
     parser.add_argument("--json", action="store_true", help="Write counts as one JSON object")
+    parser.add_argument("--max-rows", type=int, help="Reject larger inputs before opening SQLite")
     args = parser.parse_args()
     try:
-        python_count, sql_count = compare_row_counts(args.path, delimiter=DELIMITERS[args.delimiter])
+        python_count, sql_count = compare_row_counts(args.path, delimiter=DELIMITERS[args.delimiter], max_rows=args.max_rows)
     except KeyboardInterrupt:
         print("Row comparison interrupted.", file=sys.stderr)
         return 130
