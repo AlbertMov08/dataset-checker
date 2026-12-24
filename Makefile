@@ -3,6 +3,7 @@ PYTHON ?= python3
 .PHONY: check test
 
 check:
+	$(PYTHON) tools/check_test_names.py
 	$(PYTHON) -m unittest -v
 	$(PYTHON) checker.py sample.csv
 	$(PYTHON) sql_check.py

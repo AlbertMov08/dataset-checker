@@ -1,0 +1,29 @@
+"""Find test definitions that Python would silently replace during import."""
+import ast
+from pathlib import Path
+import sys
+
+
+def duplicates(path):
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for scope in ast.walk(tree):
+        if not isinstance(scope, (ast.Module, ast.ClassDef)):
+            continue
+        seen = {}
+        for node in scope.body:
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.name in seen:
+                    yield f"{path}:{node.lineno}: {node.name} replaces line {seen[node.name]}"
+                seen[node.name] = node.lineno
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    problems = [problem for path in sorted(root.glob("test*.py")) for problem in duplicates(path)]
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return int(bool(problems))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
