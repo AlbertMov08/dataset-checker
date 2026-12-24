@@ -1352,3 +1352,25 @@ class BinaryStdinOwnershipTests(unittest.TestCase):
         self.assertEqual(source.read(), 'age\ninvalid\n')
         self.assertEqual(output.getvalue(), '')
         source.close()
+
+
+class RowLimitTests(unittest.TestCase):
+    def test_limit_counts_records_not_physical_lines_or_blank_lines(self):
+        from checker import check_csv_stream
+        data = 'name,note\n\nAna,"two\nlines"\nBob,x\n'
+        self.assertEqual(check_csv_stream(io.StringIO(data), max_rows=2)["rows"], 2)
+        with self.assertRaisesRegex(ValueError, "Line 5: row limit of 1 exceeded"):
+            check_csv_stream(io.StringIO(data), max_rows=1)
+        self.assertEqual(check_csv_stream(io.StringIO("x\n"), max_rows=0)["rows"], 0)
+        for limit in (True, -1, 1.5, "2"):
+            with self.assertRaisesRegex(ValueError, "row limit"):
+                check_csv_stream(io.StringIO("x\n"), max_rows=limit)
+
+    def test_command_limit_does_not_publish_an_incomplete_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            result = subprocess.run([sys.executable, "checker.py", "sample.csv", "--max-rows", "0", "--json", "--output", str(output)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("row limit", result.stderr)
+            self.assertFalse(output.exists())

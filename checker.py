@@ -69,13 +69,13 @@ def open_csv(path):
     return file
 
 
-def check_csv(path, numeric_columns=(), outlier_columns=(), *, delimiter=","):
+def check_csv(path, numeric_columns=(), outlier_columns=(), *, delimiter=",", max_rows=None):
     """Count missing cells and repeated rows in a CSV."""
     with open_csv(path) as file:
-        return check_csv_stream(file, numeric_columns, outlier_columns, delimiter=delimiter)
+        return check_csv_stream(file, numeric_columns, outlier_columns, delimiter=delimiter, max_rows=max_rows)
 
 
-def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=","):
+def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=",", max_rows=None):
     """Check a CSV from an open text stream positioned at the header."""
     if not isinstance(delimiter, str) or len(delimiter) != 1 or delimiter in "\r\n":
         raise ValueError("The delimiter must be one character other than a line break.")
@@ -85,6 +85,8 @@ def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=
     outlier_columns = tuple(outlier_columns)
     if any(not isinstance(name, str) for name in (*numeric_columns, *outlier_columns)):
         raise ValueError("Selected column names must be strings.")
+    if max_rows is not None and (type(max_rows) is not int or max_rows < 0):
+        raise ValueError("The row limit must be a nonnegative integer.")
     reader = csv.reader(file, delimiter=delimiter, strict=True)
     rows = csv_rows(reader)
     columns = []
@@ -129,6 +131,8 @@ def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=
                 f"got {len(row)}."
             )
 
+        if max_rows is not None and row_count >= max_rows:
+            raise ValueError(f"{location}: row limit of {max_rows} exceeded.")
         row_count += 1
         for column, value in zip(columns, row):
             if value.strip() == "":
@@ -227,6 +231,7 @@ def main():
         help="Count potential outliers using the 1.5 IQR rule; repeat for more columns",
     )
     parser.add_argument("--json", action="store_true", help="Print only the report JSON on standard output")
+    parser.add_argument("--max-rows", type=int, help="Stop without a report if data rows exceed this limit")
     args = parser.parse_args()
 
     try:
@@ -234,12 +239,12 @@ def main():
             with closing(stdin_lines(sys.stdin)) as lines:
                 report = check_csv_stream(
                     lines, args.numeric_column, args.outlier_column,
-                    delimiter=DELIMITERS[args.delimiter],
+                    delimiter=DELIMITERS[args.delimiter], max_rows=args.max_rows,
                 )
         else:
             report = check_csv(
                 args.path, args.numeric_column, args.outlier_column,
-                delimiter=DELIMITERS[args.delimiter],
+                delimiter=DELIMITERS[args.delimiter], max_rows=args.max_rows,
             )
     except KeyboardInterrupt:
         print("CSV check interrupted.", file=sys.stderr)

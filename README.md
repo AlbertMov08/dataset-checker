@@ -128,7 +128,7 @@ See EXIT_STATUS.md for shell exit codes and report findings.
 See NUMERIC_PRECISION.md for numeric precision and range limits.
 
 
-See RESOURCE_LIMITS.md for memory use and field-size limits.
+Use --max-rows 10000 to reject inputs larger than 10000 data rows without publishing a partial report. See RESOURCE_LIMITS.md for memory use and field-size limits.
 
 Use - as the input path to read a UTF-8 text pipeline. The same delimiter and numeric options apply; the command does not close standard input. For example:
 
