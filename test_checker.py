@@ -1094,7 +1094,7 @@ class InterruptedReportTests(unittest.TestCase):
 
 
 
-class DanglingReportLinkTests(unittest.TestCase):
+class ExistingDanglingReportLinkTests(unittest.TestCase):
     def test_dangling_destination_cannot_be_replaced_or_followed(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

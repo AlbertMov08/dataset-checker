@@ -342,7 +342,7 @@ class SqlCancellationTests(unittest.TestCase):
 
 
 
-class SqlConnectionFailureTests(unittest.TestCase):
+class SqlOpenFailureTests(unittest.TestCase):
     def test_failed_database_open_keeps_source_and_can_be_retried(self):
         import sqlite3
         with tempfile.TemporaryDirectory() as folder:
