@@ -69,10 +69,20 @@ def open_csv(path):
     return file
 
 
+def file_version(file):
+    info = os.fstat(file.fileno())
+    return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_nlink
+
+
 def check_csv(path, numeric_columns=(), outlier_columns=(), *, delimiter=",", max_rows=None):
     """Count missing cells and repeated rows in a CSV."""
     with open_csv(path) as file:
-        return check_csv_stream(file, numeric_columns, outlier_columns, delimiter=delimiter, max_rows=max_rows)
+        before = file_version(file)
+        report = check_csv_stream(file, numeric_columns, outlier_columns, delimiter=delimiter, max_rows=max_rows)
+        after = file_version(file)
+        if after[:2] != before[:2] or (after[3] == before[3] and after[2] != before[2]):
+            raise ValueError("The file changed during the check. Run the check again.")
+        return report
 
 
 def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=",", max_rows=None):

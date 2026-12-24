@@ -1374,3 +1374,31 @@ class RowLimitTests(unittest.TestCase):
             self.assertEqual(result.stdout, "")
             self.assertIn("row limit", result.stderr)
             self.assertFalse(output.exists())
+
+
+class FileReadConsistencyTests(unittest.TestCase):
+    def test_replaced_path_keeps_original_report_but_in_place_edits_are_rejected(self):
+        import os
+        from checker import check_csv_stream
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "data.csv"
+            original = "x\n1\n"
+            path.write_text(original)
+            def edited(file, *args, **kwargs):
+                report = check_csv_stream(file, *args, **kwargs)
+                before = path.stat()
+                path.write_text("x\n2\n")
+                os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+                return report
+            with patch("checker.check_csv_stream", side_effect=edited):
+                with self.assertRaisesRegex(ValueError, "file changed"):
+                    check_csv(path)
+            path.write_text(original)
+            def replaced(file, *args, **kwargs):
+                report = check_csv_stream(file, *args, **kwargs)
+                replacement = path.with_suffix(".new")
+                replacement.write_text("new\nrow\n")
+                replacement.replace(path)
+                return report
+            with patch("checker.check_csv_stream", side_effect=replaced):
+                self.assertEqual(check_csv(path)["columns"], ["x"])

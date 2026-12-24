@@ -6,12 +6,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from checker import DELIMITERS, check_csv_stream, terminal_name, open_csv
+from checker import DELIMITERS, check_csv_stream, terminal_name, open_csv, file_version
 
-
-def file_version(file):
-    info = os.fstat(file.fileno())
-    return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_nlink
 
 
 def compare_row_counts(path, *, delimiter=","):
