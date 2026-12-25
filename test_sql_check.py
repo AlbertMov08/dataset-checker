@@ -447,3 +447,18 @@ class SqlRowLimitTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(result.stdout, "")
             self.assertIn("row limit", result.stderr)
+
+
+class SecondPassLimitTests(unittest.TestCase):
+    def test_growth_after_validation_cannot_bypass_the_sqlite_row_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "people.csv"
+            path.write_text("name,age,city\nAna,20,Paris\n")
+            def grow(*args, **kwargs):
+                report = check_csv_stream(*args, **kwargs)
+                with path.open("a") as file:
+                    file.write("Sam,21,Rome\n")
+                return report
+            with patch("sql_check.check_csv_stream", side_effect=grow):
+                with self.assertRaisesRegex(ValueError, "row limit exceeded"):
+                    compare_row_counts(path, max_rows=1)

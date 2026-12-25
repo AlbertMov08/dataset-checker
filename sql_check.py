@@ -24,12 +24,24 @@ def compare_row_counts(path, *, delimiter=",", max_rows=None):
             if row:
                 break
 
+        def checked_rows():
+            count = 0
+            for row in reader:
+                if not row:
+                    continue
+                if len(row) != 3:
+                    raise ValueError("The file changed during the comparison: row width changed.")
+                if max_rows is not None and count >= max_rows:
+                    raise ValueError("The file changed during the comparison: row limit exceeded.")
+                count += 1
+                yield row
+
         connection = sqlite3.connect(":memory:")
         try:
             connection.execute("CREATE TABLE people (name TEXT, age TEXT, city TEXT)")
             connection.executemany(
                 "INSERT INTO people VALUES (?, ?, ?)",
-                (row for row in reader if row),
+                checked_rows(),
             )
             sql_count = connection.execute("SELECT COUNT(*) FROM people").fetchone()[0]
         finally:
