@@ -17,9 +17,14 @@ def duplicates(path):
                 seen[node.name] = node.lineno
 
 
+def test_paths(root):
+    # Do not inspect installed packages in a local virtual environment.
+    return sorted([*root.glob("test*.py"), *(root / "tests").rglob("test*.py")])
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
-    problems = [problem for path in sorted(root.glob("test*.py")) for problem in duplicates(path)]
+    problems = [problem for path in test_paths(root) for problem in duplicates(path)]
     for problem in problems:
         print(problem, file=sys.stderr)
     return int(bool(problems))
