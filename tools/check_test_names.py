@@ -15,6 +15,24 @@ def duplicates(path):
                 if node.name in seen:
                     yield f"{path}:{node.lineno}: {node.name} replaces line {seen[node.name]}"
                 seen[node.name] = node.lineno
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                if isinstance(node, ast.AnnAssign) and node.value is None:
+                    continue
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for target in targets:
+                    for name in assigned_names(target):
+                        if name in seen:
+                            yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
+
+
+def assigned_names(target):
+    if isinstance(target, ast.Name):
+        yield target.id
+    elif isinstance(target, (ast.Tuple, ast.List)):
+        for item in target.elts:
+            yield from assigned_names(item)
+    elif isinstance(target, ast.Starred):
+        yield from assigned_names(target.value)
 
 
 def test_paths(root):

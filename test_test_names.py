@@ -44,3 +44,25 @@ class UnreadableTestGuardTests(unittest.TestCase):
                     self.assertEqual(main(), 1)
                 self.assertIn("could not inspect tests", error.getvalue())
                 self.assertNotIn("Traceback", error.getvalue())
+
+class AssignedTestGuardTests(unittest.TestCase):
+    def test_assignments_cannot_silently_erase_previously_defined_tests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_example.py"
+            for assignment in ("test_one = None", "test_one: object = None", "test_one, other = None, None"):
+                path.write_text("class Suite:\n def test_one(self): pass\n " + assignment + "\n")
+                messages = list(duplicates(path))
+                self.assertEqual(len(messages), 1)
+                self.assertIn("test_one replaces line 2", messages[0])
+
+    def test_attribute_updates_do_not_replace_the_class_binding(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_example.py"
+            path.write_text("class Suite: pass\nSuite.metadata = None\n")
+            self.assertEqual(list(duplicates(path)), [])
+
+    def test_annotation_without_a_value_does_not_erase_a_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_example.py"
+            path.write_text("class Suite:\n def test_one(self): pass\n test_one: object\n")
+            self.assertEqual(list(duplicates(path)), [])
