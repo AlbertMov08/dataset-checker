@@ -278,6 +278,9 @@ def main():
         if args.output is not None:
             try:
                 save_report(report, args.output)
+            except KeyboardInterrupt:
+                print("Report save interrupted.", file=sys.stderr)
+                return 130
             except (OSError, ValueError) as error:
                 print(f"Could not save the report: {terminal_name(str(error))}", file=sys.stderr)
                 return 1
@@ -308,6 +311,9 @@ def main():
     if args.output is not None:
         try:
             save_report(report, args.output)
+        except KeyboardInterrupt:
+            print("Report save interrupted.", file=sys.stderr)
+            return 130
         except (OSError, ValueError) as error:
             print(f"Could not save the report: {terminal_name(str(error))}", file=sys.stderr)
             return 1

@@ -1435,3 +1435,17 @@ class SelectionContainerTests(unittest.TestCase):
                 self.assertEqual(stream.tell(), 0)
                 self.assertFalse(stream.closed)
                 self.assertEqual(check_csv_stream(stream)["rows"], 1)
+
+class InterruptedReportSaveTests(unittest.TestCase):
+    def test_interrupted_publication_returns_130_in_both_output_modes(self):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        from unittest.mock import patch
+        import checker
+        for mode in ([], ["--json"]):
+            output, error = io.StringIO(), io.StringIO()
+            with patch("sys.argv", ["checker.py", "sample.csv", "--output", "unused.json", *mode]), patch("checker.save_report", side_effect=KeyboardInterrupt), redirect_stdout(output), redirect_stderr(error):
+                self.assertEqual(checker.main(), 130)
+            self.assertIn("Report save interrupted", error.getvalue())
+            if mode:
+                self.assertEqual(output.getvalue(), "")
