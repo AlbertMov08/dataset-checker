@@ -91,8 +91,11 @@ def check_csv_stream(file, numeric_columns=(), outlier_columns=(), *, delimiter=
         raise ValueError("The delimiter must be one character other than a line break.")
     if isinstance(numeric_columns, (str, bytes)) or isinstance(outlier_columns, (str, bytes)):
         raise ValueError("Use a sequence of column names, such as ['age'], rather than one string.")
-    numeric_columns = tuple(numeric_columns)
-    outlier_columns = tuple(outlier_columns)
+    try:
+        numeric_columns = tuple(numeric_columns)
+        outlier_columns = tuple(outlier_columns)
+    except TypeError as error:
+        raise ValueError("Selected columns must be iterable collections of names.") from error
     if any(not isinstance(name, str) for name in (*numeric_columns, *outlier_columns)):
         raise ValueError("Selected column names must be strings.")
     if max_rows is not None and (type(max_rows) is not int or max_rows < 0):

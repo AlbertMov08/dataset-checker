@@ -1421,3 +1421,17 @@ class QualityExitTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "checker.py", str(source), "--fail-on-issues", "--output", str(output)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(json.loads(output.read_text())["duplicates"], 1)
+
+
+class SelectionContainerTests(unittest.TestCase):
+    def test_noniterable_column_selections_fail_before_consuming_caller_input(self):
+        from io import StringIO
+        from checker import check_csv_stream
+        for argument in ("numeric_columns", "outlier_columns"):
+            for selection in (None, 42, True):
+                stream = StringIO("age\n20\n")
+                with self.assertRaisesRegex(ValueError, "iterable collections"):
+                    check_csv_stream(stream, **{argument: selection})
+                self.assertEqual(stream.tell(), 0)
+                self.assertFalse(stream.closed)
+                self.assertEqual(check_csv_stream(stream)["rows"], 1)
