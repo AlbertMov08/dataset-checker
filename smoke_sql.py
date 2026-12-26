@@ -21,6 +21,17 @@ def main():
                 raise RuntimeError(f'SQL comparison failed for {name}: {result.stderr}')
             if path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
                 raise RuntimeError('Comparison modified input or created persistent database files.')
+        for data, limit, expected in (("name,age,city\n", 0, 0), ("name,age,city\nAna,20,Paris\n", 1, 0), ("name,age,city\nAna,20,Paris\n", 0, 1)):
+            path.write_text("\ufeff" + data, encoding="utf-8")
+            before = path.read_bytes()
+            result = subprocess.run([sys.executable, str(script), str(path), '--json', '--max-rows', str(limit)], cwd=folder, capture_output=True, text=True, timeout=15)
+            if result.returncode != expected or path.read_bytes() != before:
+                raise RuntimeError('Row-limited BOM input changed or returned an incorrect status.')
+            if expected:
+                if result.stdout or 'row limit' not in result.stderr:
+                    raise RuntimeError('Over-limit SQL input printed a partial comparison.')
+            elif result.stderr or not json.loads(result.stdout)['match']:
+                raise RuntimeError('Allowed SQL input did not produce a matching JSON comparison.')
         result = subprocess.run([sys.executable, str(script), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
         if result.returncode or json.loads(result.stdout)['python_count'] != 4:
             raise RuntimeError('Default sample was resolved relative to the caller instead of the script.')
