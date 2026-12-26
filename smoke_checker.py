@@ -23,6 +23,21 @@ def main():
         invalid = subprocess.run(command, input="age\ninvalid\n", text=True, capture_output=True, timeout=15)
         if invalid.returncode != 1 or invalid.stdout:
             raise RuntimeError("Invalid numeric input did not fail cleanly.")
+        ci_command = command + ["--fail-on-issues", "--outlier-column", "age", "--max-rows", "4"]
+        for data, expected in (("age\n1\n2\n3\n100\n", 2), ("age\n1\n2\n3\n4\n", 0)):
+            destination = Path(folder) / f"ci-{expected}.json"
+            checked = subprocess.run(ci_command + ["--output", str(destination)], input=data, text=True, capture_output=True, timeout=15)
+            if checked.returncode != expected or checked.stderr:
+                raise RuntimeError(f"Unexpected CI quality result: {checked.stderr}")
+            report = json.loads(checked.stdout)
+            if json.loads(destination.read_text()) != report or report["rows"] != 4:
+                raise RuntimeError("CI mode did not publish the complete report.")
+            if report["numeric"]["age"]["potential_outliers"] != int(expected == 2):
+                raise RuntimeError("Selected outliers did not control CI status.")
+        rejected_path = Path(folder) / "over-limit.json"
+        limited = subprocess.run(ci_command + ["--output", str(rejected_path)], input="age\n1\n2\n3\n4\n5\n", text=True, capture_output=True, timeout=15)
+        if limited.returncode != 1 or limited.stdout or rejected_path.exists():
+            raise RuntimeError("Input limit failure published an incomplete CI report.")
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
