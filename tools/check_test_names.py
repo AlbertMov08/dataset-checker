@@ -24,7 +24,12 @@ def test_paths(root):
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    problems = [problem for path in test_paths(root) for problem in duplicates(path)]
+    problems = []
+    for path in test_paths(root):
+        try:
+            problems.extend(duplicates(path))
+        except (SyntaxError, UnicodeError, OSError) as error:
+            problems.append(f"{path}: could not inspect tests: {ascii(str(error))[1:-1]}")
     for problem in problems:
         print(problem, file=sys.stderr)
     return int(bool(problems))

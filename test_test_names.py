@@ -28,3 +28,19 @@ class TestNameGuardTests(unittest.TestCase):
             path = Path(folder) / "test_example.py"
             path.write_text("class One:\n def test_one(self): pass\nclass Two:\n def test_one(self): pass\n")
             self.assertEqual(list(duplicates(path)), [])
+
+class UnreadableTestGuardTests(unittest.TestCase):
+    def test_invalid_source_is_a_failed_check_without_a_traceback(self):
+        import io
+        from contextlib import redirect_stderr
+        from unittest.mock import patch
+        from tools.check_test_names import main
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_broken.py"
+            for data in (b"def test_broken(:", b"\xff"):
+                path.write_bytes(data)
+                error = io.StringIO()
+                with patch("tools.check_test_names.test_paths", return_value=[path]), redirect_stderr(error):
+                    self.assertEqual(main(), 1)
+                self.assertIn("could not inspect tests", error.getvalue())
+                self.assertNotIn("Traceback", error.getvalue())
