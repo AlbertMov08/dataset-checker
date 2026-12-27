@@ -32,6 +32,16 @@ def main():
                     raise RuntimeError('Over-limit SQL input printed a partial comparison.')
             elif result.stderr or not json.loads(result.stdout)['match']:
                 raise RuntimeError('Allowed SQL input did not produce a matching JSON comparison.')
+        for content, expected in ((b'name,age,city\nAna,20,\xff\n', 1), (b'name,age,city\nAna,20,Paris\n', 0)):
+            path.write_bytes(content)
+            result = subprocess.run([sys.executable, str(script), str(path), '--json'], cwd=folder, capture_output=True, timeout=15)
+            if result.returncode != expected or path.read_bytes() != content or list(Path(folder).iterdir()) != [path]:
+                raise RuntimeError('Encoding failure or repaired SQL comparison changed source files.')
+            if expected:
+                if result.stdout or b'UTF-8' not in result.stderr or b'Traceback' in result.stderr:
+                    raise RuntimeError('Invalid encoding emitted partial comparison output.')
+            elif result.stderr or json.loads(result.stdout) != {'python_count': 1, 'sqlite_count': 1, 'match': True}:
+                raise RuntimeError('Repaired CSV did not restore the SQL comparison.')
         result = subprocess.run([sys.executable, str(script), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
         if result.returncode or json.loads(result.stdout)['python_count'] != 4:
             raise RuntimeError('Default sample was resolved relative to the caller instead of the script.')
