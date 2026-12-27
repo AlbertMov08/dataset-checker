@@ -66,3 +66,14 @@ class AssignedTestGuardTests(unittest.TestCase):
             path = Path(folder) / "test_example.py"
             path.write_text("class Suite:\n def test_one(self): pass\n test_one: object\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class RemovedTestGuardTests(unittest.TestCase):
+    def test_deletions_and_imports_cannot_erase_test_definitions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_example.py"
+            for statement in ("del test_one", "import os as test_one", "from os import path as test_one"):
+                path.write_text("def test_one(): pass\n" + statement + "\n")
+                self.assertEqual(len(list(duplicates(path))), 1)
+            path.write_text("class Suite: pass\ndel Suite.metadata\nimport os\n")
+            self.assertEqual(list(duplicates(path)), [])
