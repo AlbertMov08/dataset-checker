@@ -38,6 +38,16 @@ def main():
         limited = subprocess.run(ci_command + ["--output", str(rejected_path)], input="age\n1\n2\n3\n4\n5\n", text=True, capture_output=True, timeout=15)
         if limited.returncode != 1 or limited.stdout or rejected_path.exists():
             raise RuntimeError("Input limit failure published an incomplete CI report.")
+        encoded_command = command + ["--delimiter", "semicolon"]
+        for data, expected in ((b"\xef\xbb\xbfage;name\r\n2;Ana\r\n", 0), (b"age;name\n2;\xff\n", 1)):
+            result = subprocess.run(encoded_command, input=data, capture_output=True, timeout=15)
+            if result.returncode != expected:
+                raise RuntimeError("Encoded pipe returned an incorrect exit status.")
+            if expected:
+                if result.stdout or b"UTF-8" not in result.stderr or b"Traceback" in result.stderr:
+                    raise RuntimeError("Invalid UTF-8 pipe lacked a clean encoding diagnostic.")
+            elif result.stderr or json.loads(result.stdout)["numeric"]["age"]["mean"] != 2:
+                raise RuntimeError("BOM/CRLF pipe was not decoded correctly.")
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
