@@ -12,7 +12,7 @@ Run the SQL integration cases with:
 
 A new parsing case should distinguish a logical CSV record from a physical line. Include the original bytes when checking embedded line breaks, encoding failures, or file preservation. Numerical summaries stay opt-in; identifiers and duplicate detection retain their original text.
 
-Output tests should check that an existing destination survives and that a failed export leaves no temporary file. A successful command exits zero even when it reports duplicates or missing values. That status describes completion, not dataset quality. The SQL example exits one when its two counts disagree.
+Output tests should check that an existing destination survives and that a failed export leaves no temporary file. By default a completed command exits zero even with duplicates or missing cells. With --fail-on-issues, a completed report containing findings exits 2; input or publication failures exit 1. Status 2 also denotes invalid command arguments, so retain stderr and inspect whether a complete report exists. The SQL example exits one when its two counts disagree.
 
 Keep changes small and use simple Python. Read AGENTS.md and PROJECT_NOTES.md before extending the learning scope. The next feature milestone remains the reviewed ML comparison.
 
