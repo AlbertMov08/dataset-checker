@@ -77,3 +77,13 @@ class RemovedTestGuardTests(unittest.TestCase):
                 self.assertEqual(len(list(duplicates(path))), 1)
             path.write_text("class Suite: pass\ndel Suite.metadata\nimport os\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class PythonSourceEncodingTests(unittest.TestCase):
+    def test_python_source_encodings_are_understood_before_checking_duplicates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_encoded.py"
+            for data in (b"\xef\xbb\xbfdef test_one(): pass\ndef test_one(): pass\n",
+                         b"# coding: latin-1\n# caf\xe9\ndef test_one(): pass\ndef test_one(): pass\n"):
+                path.write_bytes(data)
+                self.assertEqual(len(list(duplicates(path))), 1)

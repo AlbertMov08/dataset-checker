@@ -5,7 +5,7 @@ import sys
 
 
 def duplicates(path):
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    tree = ast.parse(path.read_bytes(), filename=str(path))
     for scope in ast.walk(tree):
         if not isinstance(scope, (ast.Module, ast.ClassDef)):
             continue
