@@ -60,6 +60,14 @@ def main():
                     raise RuntimeError("Invalid UTF-8 pipe lacked a clean encoding diagnostic.")
             elif result.stderr or json.loads(result.stdout)["numeric"]["age"]["mean"] != 2:
                 raise RuntimeError("BOM/CRLF pipe was not decoded correctly.")
+        for dialect, separator in (("tab", "\t"), ("semicolon", ";")):
+            data = f'age{separator}name\r\n2{separator}"Ana{separator}Lopez"\r\n4{separator}"two\r\nlines"\r\n'
+            result = subprocess.run(command + ["--delimiter", dialect], input=data, text=True, capture_output=True, timeout=15)
+            if result.returncode or result.stderr:
+                raise RuntimeError("Quoted dialect pipe failed.")
+            report = json.loads(result.stdout)
+            if report["rows"] != 2 or report["columns"] != ["age", "name"] or report["numeric"]["age"]["mean"] != 3:
+                raise RuntimeError("Quoted separators or embedded CRLF changed logical row counts.")
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
