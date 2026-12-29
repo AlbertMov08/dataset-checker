@@ -68,6 +68,13 @@ def main():
             report = json.loads(result.stdout)
             if report["rows"] != 2 or report["columns"] != ["age", "name"] or report["numeric"]["age"]["mean"] != 3:
                 raise RuntimeError("Quoted separators or embedded CRLF changed logical row counts.")
+        for destination in (Path(folder), Path(folder) / "missing" / "report.json"):
+            names = sorted(str(item.relative_to(folder)) for item in Path(folder).rglob("*"))
+            result = subprocess.run(command + ["--output", str(destination)], input="age\n2\n", text=True, capture_output=True, timeout=15)
+            if result.returncode != 1 or result.stdout or "Could not save the report" not in result.stderr or "Traceback" in result.stderr:
+                raise RuntimeError("Invalid report destination lacked a clean publication failure.")
+            if sorted(str(item.relative_to(folder)) for item in Path(folder).rglob("*")) != names:
+                raise RuntimeError("Failed report publication left temporary files or created directories.")
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
