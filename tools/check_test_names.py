@@ -38,6 +38,11 @@ def duplicates(path):
                     for name in assigned_names(target):
                         if name in seen:
                             yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
+            elif isinstance(node, ast.match_case):
+                for pattern in ast.walk(node.pattern):
+                    name = getattr(pattern, "name", None) or getattr(pattern, "rest", None)
+                    if name in seen:
+                        yield f"{path}:{node.pattern.lineno}: {name} replaces line {seen[name]}"
             elif isinstance(node, ast.ExceptHandler) and node.name:
                 if node.name in seen:
                     yield f"{path}:{node.lineno}: {node.name} replaces line {seen[node.name]}"
@@ -65,6 +70,7 @@ def scope_statements(nodes):
                         yield child
                         yield from scope_statements(child.body)
                     elif isinstance(child, ast.match_case):
+                        yield child
                         yield from scope_statements(child.body)
 
 

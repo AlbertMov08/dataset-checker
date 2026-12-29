@@ -130,3 +130,12 @@ class DirectTestEntryTests(unittest.TestCase):
             self.assertTrue(any("direct test entry" in message for message in duplicates(path)))
             path.write_text('import unittest\nclass Tests(unittest.TestCase): pass\nif __name__ == "__main__":\n unittest.main()\n')
             self.assertEqual(list(duplicates(path)), [])
+
+
+class MatchCaptureTests(unittest.TestCase):
+    def test_pattern_captures_cannot_replace_tests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_match.py"
+            for pattern in ("test_one", "[ *test_one ]", "{**test_one}", "int() as test_one"):
+                path.write_text("def test_one(): pass\nmatch value:\n case " + pattern + ":\n  pass\n")
+                self.assertTrue(list(duplicates(path)), pattern)
