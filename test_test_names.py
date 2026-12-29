@@ -150,3 +150,13 @@ class NamedExpressionTests(unittest.TestCase):
                 self.assertTrue(list(duplicates(path)), statement)
             path.write_text("def test_one(): pass\nhelper = lambda: (test_one := None)\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class ReversedEntryTests(unittest.TestCase):
+    def test_reversed_entry_guard_and_import_only_conditions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_entry.py"
+            path.write_text('if "__main__" == __name__:\n run()\nclass Late: pass\n')
+            self.assertTrue(list(duplicates(path)))
+            path.write_text('if __name__ != "__main__":\n setup()\nclass Tests: pass\n')
+            self.assertEqual(list(duplicates(path)), [])
