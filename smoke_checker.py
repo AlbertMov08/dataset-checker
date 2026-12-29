@@ -75,6 +75,15 @@ def main():
                 raise RuntimeError("Invalid report destination lacked a clean publication failure.")
             if sorted(str(item.relative_to(folder)) for item in Path(folder).rglob("*")) != names:
                 raise RuntimeError("Failed report publication left temporary files or created directories.")
+        for data, limit, expected, rows in (("\nage\n\n", 0, 0, 0), ("age\n\n2\n\n", 0, 1, None), ("age,name\n\n2,\n\n", 1, 0, 1)):
+            result = subprocess.run(command + ["--max-rows", str(limit)], input=data, text=True, capture_output=True, timeout=15)
+            if result.returncode != expected:
+                raise RuntimeError("Row budget boundary returned an incorrect exit status.")
+            if expected:
+                if result.stdout or "row limit" not in result.stderr:
+                    raise RuntimeError("Zero row budget published an incomplete report.")
+            elif result.stderr or json.loads(result.stdout)["rows"] != rows:
+                raise RuntimeError("Blank physical lines consumed the logical row budget.")
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
