@@ -43,6 +43,10 @@ def duplicates(path):
                     name = getattr(pattern, "name", None) or getattr(pattern, "rest", None)
                     if name in seen:
                         yield f"{path}:{node.pattern.lineno}: {name} replaces line {seen[name]}"
+            elif isinstance(node, ast.NamedExpr):
+                for name in assigned_names(node.target):
+                    if name in seen:
+                        yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
             elif isinstance(node, ast.ExceptHandler) and node.name:
                 if node.name in seen:
                     yield f"{path}:{node.lineno}: {node.name} replaces line {seen[node.name]}"
@@ -61,6 +65,8 @@ def scope_statements(nodes):
         yield node
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
+        for expression in expression_bindings(node):
+            yield expression
         for _, value in ast.iter_fields(node):
             if isinstance(value, list):
                 for child in value:
@@ -72,6 +78,15 @@ def scope_statements(nodes):
                     elif isinstance(child, ast.match_case):
                         yield child
                         yield from scope_statements(child.body)
+
+
+def expression_bindings(node):
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.stmt) or isinstance(child, (ast.Lambda, ast.comprehension)):
+            continue
+        if isinstance(child, ast.NamedExpr):
+            yield child
+        yield from expression_bindings(child)
 
 
 def assigned_names(target):

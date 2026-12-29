@@ -139,3 +139,14 @@ class MatchCaptureTests(unittest.TestCase):
             for pattern in ("test_one", "[ *test_one ]", "{**test_one}", "int() as test_one"):
                 path.write_text("def test_one(): pass\nmatch value:\n case " + pattern + ":\n  pass\n")
                 self.assertTrue(list(duplicates(path)), pattern)
+
+
+class NamedExpressionTests(unittest.TestCase):
+    def test_assignment_expressions_cannot_erase_test_bindings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_walrus.py"
+            for statement in ("if (test_one := None): pass", "result = (test_one := None)"):
+                path.write_text("def test_one(): pass\n" + statement + "\n")
+                self.assertTrue(list(duplicates(path)), statement)
+            path.write_text("def test_one(): pass\nhelper = lambda: (test_one := None)\n")
+            self.assertEqual(list(duplicates(path)), [])
