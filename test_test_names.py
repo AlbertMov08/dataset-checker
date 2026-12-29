@@ -103,3 +103,20 @@ class ConditionalTestBindingTests(unittest.TestCase):
             path = Path(folder) / "test_local.py"
             path.write_text("def test_one(): pass\nif True:\n def helper():\n  test_one = None\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class AdditionalBindingTests(unittest.TestCase):
+    def test_exception_targets_augmented_assignments_and_match_bodies(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_bindings.py"
+            for statement in ("try:\n pass\nexcept Exception as test_one:\n pass",
+                              "test_one += 1",
+                              "match value:\n case 1:\n  test_one = None"):
+                path.write_text("def test_one(): pass\n" + statement + "\n")
+                self.assertTrue(list(duplicates(path)), statement)
+
+    def test_exception_target_in_another_function_is_local(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_local_exception.py"
+            path.write_text("def test_one(): pass\ndef helper():\n try:\n  pass\n except Exception as test_one:\n  pass\n")
+            self.assertEqual(list(duplicates(path)), [])
