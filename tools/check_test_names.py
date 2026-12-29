@@ -10,7 +10,7 @@ def duplicates(path):
         if not isinstance(scope, (ast.Module, ast.ClassDef)):
             continue
         seen = {}
-        for node in scope.body:
+        for node in scope_statements(scope.body):
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 if node.name in seen:
                     yield f"{path}:{node.lineno}: {node.name} replaces line {seen[node.name]}"
@@ -24,6 +24,12 @@ def duplicates(path):
                 for name in names:
                     if name in seen:
                         yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
+            elif isinstance(node, (ast.For, ast.AsyncFor, ast.With, ast.AsyncWith)):
+                targets = [node.target] if isinstance(node, (ast.For, ast.AsyncFor)) else [item.optional_vars for item in node.items if item.optional_vars]
+                for target in targets:
+                    for name in assigned_names(target):
+                        if name in seen:
+                            yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
                 if isinstance(node, ast.AnnAssign) and node.value is None:
                     continue
@@ -32,6 +38,20 @@ def duplicates(path):
                     for name in assigned_names(target):
                         if name in seen:
                             yield f"{path}:{node.lineno}: {name} replaces line {seen[name]}"
+
+
+def scope_statements(nodes):
+    for node in nodes:
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        for _, value in ast.iter_fields(node):
+            if isinstance(value, list):
+                for child in value:
+                    if isinstance(child, ast.stmt):
+                        yield from scope_statements([child])
+                    elif isinstance(child, ast.ExceptHandler):
+                        yield from scope_statements(child.body)
 
 
 def assigned_names(target):

@@ -87,3 +87,19 @@ class PythonSourceEncodingTests(unittest.TestCase):
                          b"# coding: latin-1\n# caf\xe9\ndef test_one(): pass\ndef test_one(): pass\n"):
                 path.write_bytes(data)
                 self.assertEqual(len(list(duplicates(path))), 1)
+
+
+class ConditionalTestBindingTests(unittest.TestCase):
+    def test_control_flow_cannot_hide_replacements_of_direct_test_definitions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_branch.py"
+            for statement in ("if True:\n test_one = None", "try:\n del test_one\nexcept NameError:\n pass",
+                              "for test_one in []:\n pass", "with context() as test_one:\n pass"):
+                path.write_text("def test_one(): pass\n" + statement + "\n")
+                self.assertTrue(list(duplicates(path)), statement)
+
+    def test_function_local_names_do_not_replace_module_tests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_local.py"
+            path.write_text("def test_one(): pass\nif True:\n def helper():\n  test_one = None\n")
+            self.assertEqual(list(duplicates(path)), [])
