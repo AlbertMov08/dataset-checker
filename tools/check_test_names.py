@@ -6,6 +6,14 @@ import sys
 
 def duplicates(path):
     tree = ast.parse(path.read_bytes(), filename=str(path))
+    for index, node in enumerate(tree.body):
+        if (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                and isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__"
+                and any(isinstance(value, ast.Constant) and value.value == "__main__"
+                        for value in node.test.comparators)):
+            for later in tree.body[index + 1:]:
+                if isinstance(later, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    yield f"{path}:{later.lineno}: definition follows the direct test entry point"
     for scope in ast.walk(tree):
         if not isinstance(scope, (ast.Module, ast.ClassDef)):
             continue

@@ -389,8 +389,7 @@ class InterruptedSqlLoadTests(unittest.TestCase):
         self.assertEqual(compare_row_counts(sample), (4, 4))
 
 
-if __name__ == "__main__":
-    unittest.main()
+
 
 
 class RestoredTimestampTests(unittest.TestCase):
@@ -462,3 +461,7 @@ class SecondPassLimitTests(unittest.TestCase):
             with patch("sql_check.check_csv_stream", side_effect=grow):
                 with self.assertRaisesRegex(ValueError, "row limit exceeded"):
                     compare_row_counts(path, max_rows=1)
+
+
+if __name__ == "__main__":
+    unittest.main()

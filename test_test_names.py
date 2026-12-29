@@ -120,3 +120,13 @@ class AdditionalBindingTests(unittest.TestCase):
             path = Path(folder) / "test_local_exception.py"
             path.write_text("def test_one(): pass\ndef helper():\n try:\n  pass\n except Exception as test_one:\n  pass\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class DirectTestEntryTests(unittest.TestCase):
+    def test_late_definitions_cannot_be_silently_skipped_by_direct_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_direct.py"
+            path.write_text('import unittest\nif __name__ == "__main__":\n unittest.main()\nclass LateTests(unittest.TestCase): pass\n')
+            self.assertTrue(any("direct test entry" in message for message in duplicates(path)))
+            path.write_text('import unittest\nclass Tests(unittest.TestCase): pass\nif __name__ == "__main__":\n unittest.main()\n')
+            self.assertEqual(list(duplicates(path)), [])
