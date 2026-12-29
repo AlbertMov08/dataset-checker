@@ -38,6 +38,18 @@ def main():
         limited = subprocess.run(ci_command + ["--output", str(rejected_path)], input="age\n1\n2\n3\n4\n5\n", text=True, capture_output=True, timeout=15)
         if limited.returncode != 1 or limited.stdout or rejected_path.exists():
             raise RuntimeError("Input limit failure published an incomplete CI report.")
+        for label, data in (("missing", "age,name\n2,\n"), ("duplicate", "age,name\n2,Ana\n2,Ana\n")):
+            destination = Path(folder) / f"{label}.json"
+            result = subprocess.run(command + ["--fail-on-issues", "--output", str(destination)], input=data, text=True, capture_output=True, timeout=15)
+            if result.returncode != 2 or result.stderr:
+                raise RuntimeError(f"{label} alone did not set the CI quality status.")
+            report = json.loads(result.stdout)
+            if json.loads(destination.read_text()) != report:
+                raise RuntimeError('Quality failure did not preserve its complete report.')
+            if label == "missing" and (report["missing"]["name"] != 1 or report["duplicates"]):
+                raise RuntimeError('Missing-only fixture no longer isolates missing values.')
+            if label == "duplicate" and (report["duplicates"] != 1 or any(report["missing"].values())):
+                raise RuntimeError('Duplicate-only fixture no longer isolates duplicates.')
         encoded_command = command + ["--delimiter", "semicolon"]
         for data, expected in ((b"\xef\xbb\xbfage;name\r\n2;Ana\r\n", 0), (b"age;name\n2;\xff\n", 1)):
             result = subprocess.run(encoded_command, input=data, capture_output=True, timeout=15)
