@@ -45,6 +45,15 @@ def main():
         result = subprocess.run([sys.executable, str(script), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
         if result.returncode or json.loads(result.stdout)['python_count'] != 4:
             raise RuntimeError('Default sample was resolved relative to the caller instead of the script.')
+        for content in ('name,city,age\nAna,Paris,20\n', 'name,age,city\nAna,20\n', 'name,age,city\nAna,20,Paris,extra\n', 'name,age,city\nAna,20,"unfinished\n'):
+            path.write_text(content, encoding='utf-8')
+            before = path.read_bytes()
+            result = subprocess.run([sys.executable, str(script), str(path), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
+            if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr:
+                raise RuntimeError('Invalid SQL example schema or rows emitted a successful comparison.')
+            if path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
+                raise RuntimeError('Invalid SQL input changed files or persisted a database.')
+
     print('CSV/SQLite command smoke passed; temporary inputs removed.')
 
 
