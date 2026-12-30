@@ -54,6 +54,18 @@ def main():
             if path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
                 raise RuntimeError('Invalid SQL input changed files or persisted a database.')
 
+        for arguments, expected in ((['--help'], 0), (['--delimiter', 'pipe'], 2), (['--max-rows', 'many'], 2)):
+            before = path.read_bytes()
+            result = subprocess.run([sys.executable, str(script), *arguments], cwd=folder, capture_output=True, text=True, timeout=15)
+            if result.returncode != expected or 'Traceback' in result.stderr:
+                raise RuntimeError('SQL argument handling returned an unexpected status.')
+            if expected == 0 and (not result.stdout or result.stderr):
+                raise RuntimeError('SQL help was not available from an unrelated directory.')
+            if expected == 2 and (result.stdout or 'error:' not in result.stderr):
+                raise RuntimeError('SQL usage failure emitted comparison output.')
+            if path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
+                raise RuntimeError('SQL argument handling changed files.')
+
     print('CSV/SQLite command smoke passed; temporary inputs removed.')
 
 
