@@ -160,3 +160,25 @@ class ReversedEntryTests(unittest.TestCase):
             self.assertTrue(list(duplicates(path)))
             path.write_text('if __name__ != "__main__":\n setup()\nclass Tests: pass\n')
             self.assertEqual(list(duplicates(path)), [])
+
+
+class DefinitionHeaderBindingTests(unittest.TestCase):
+    def test_header_assignment_before_its_own_definition_does_not_remove_the_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_own_header.py"
+            path.write_text("def test_one(value=(test_one := None)): pass\n")
+            self.assertEqual(list(duplicates(path)), [])
+
+
+    def test_eager_definition_headers_cannot_replace_existing_tests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_headers.py"
+            for statement in ("def helper(value=(test_one := None)): pass",
+                              "async def helper(*, value=(test_one := None)): pass",
+                              "@(test_one := decorate)\ndef helper(): pass",
+                              "class Helper((test_one := Base)): pass",
+                              "class Helper(metaclass=(test_one := Meta)): pass"):
+                path.write_text("def test_one(): pass\n" + statement + "\n")
+                self.assertTrue(list(duplicates(path)), statement)
+            path.write_text("def test_one(): pass\ndef helper():\n test_one = None\n")
+            self.assertEqual(list(duplicates(path)), [])

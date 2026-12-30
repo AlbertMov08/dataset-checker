@@ -63,9 +63,21 @@ def duplicates(path):
 
 def scope_statements(nodes):
     for node in nodes:
-        yield node
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            headers = [*node.decorator_list]
+            if isinstance(node, ast.ClassDef):
+                headers.extend(node.bases)
+                headers.extend(keyword.value for keyword in node.keywords)
+            else:
+                headers.extend(node.args.defaults)
+                headers.extend(value for value in node.args.kw_defaults if value is not None)
+            for header in headers:
+                if isinstance(header, ast.NamedExpr):
+                    yield header
+                yield from expression_bindings(header)
+            yield node
             continue
+        yield node
         for expression in expression_bindings(node):
             yield expression
         for _, value in ast.iter_fields(node):
