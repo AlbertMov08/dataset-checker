@@ -90,6 +90,12 @@ def main():
             if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
                 raise RuntimeError('Unrepresentable numeric input published a partial report or crashed.')
 
+        for data in ('age,age\n1,2\n', 'age,\n1,2\n', 'age,name\n2,Ana,extra\n', 'age,name\n2\n', 'age,name\n2,"unfinished\n'):
+            destination = Path(folder) / 'structure-error.json'
+            result = subprocess.run(command + ['--output', str(destination)], input=data, text=True, capture_output=True, timeout=15)
+            if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
+                raise RuntimeError('Malformed CSV structure published a report or lacked a clean diagnostic.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
