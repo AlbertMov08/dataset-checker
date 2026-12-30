@@ -84,6 +84,12 @@ def main():
                     raise RuntimeError("Zero row budget published an incomplete report.")
             elif result.stderr or json.loads(result.stdout)["rows"] != rows:
                 raise RuntimeError("Blank physical lines consumed the logical row budget.")
+        for value in ('NaN', 'Infinity', '-Infinity', '1e9999', '1e-9999'):
+            destination = Path(folder) / 'numeric-error.json'
+            result = subprocess.run(command + ['--output', str(destination)], input='age\n' + value + '\n', text=True, capture_output=True, timeout=15)
+            if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
+                raise RuntimeError('Unrepresentable numeric input published a partial report or crashed.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
