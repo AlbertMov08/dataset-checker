@@ -96,6 +96,14 @@ def main():
             if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
                 raise RuntimeError('Malformed CSV structure published a report or lacked a clean diagnostic.')
 
+        source = Path(folder) / 'source.csv'
+        source.write_bytes(b'age\n2\n4\n')
+        contents = source.read_bytes()
+        file_command = [sys.executable, str(Path(__file__).with_name('checker.py')), str(source), '--json', '--output', str(source)]
+        result = subprocess.run(file_command, text=True, capture_output=True, timeout=15)
+        if result.returncode != 1 or result.stdout or not result.stderr or source.read_bytes() != contents:
+            raise RuntimeError('Choosing the source as the report destination damaged input or reported success.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
