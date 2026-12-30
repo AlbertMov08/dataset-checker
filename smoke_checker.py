@@ -104,6 +104,12 @@ def main():
         if result.returncode != 1 or result.stdout or not result.stderr or source.read_bytes() != contents:
             raise RuntimeError('Choosing the source as the report destination damaged input or reported success.')
 
+        for arguments in (['--delimiter', 'pipe'], ['--max-rows', 'many'], ['--unknown-option']):
+            destination = Path(folder) / 'argument-error.json'
+            result = subprocess.run(command + ['--output', str(destination), *arguments], input='age\n2\n', text=True, capture_output=True, timeout=15)
+            if result.returncode != 2 or result.stdout or 'error:' not in result.stderr or 'Traceback' in result.stderr or destination.exists():
+                raise RuntimeError('Invalid checker arguments reached report publication.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
