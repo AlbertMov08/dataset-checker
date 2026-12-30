@@ -182,3 +182,15 @@ class DefinitionHeaderBindingTests(unittest.TestCase):
                 self.assertTrue(list(duplicates(path)), statement)
             path.write_text("def test_one(): pass\ndef helper():\n test_one = None\n")
             self.assertEqual(list(duplicates(path)), [])
+
+
+class MissingTestSuiteTests(unittest.TestCase):
+    def test_empty_discovery_is_a_failed_check(self):
+        import io
+        from contextlib import redirect_stderr
+        from unittest.mock import patch
+        from tools.check_test_names import main
+        error = io.StringIO()
+        with patch("tools.check_test_names.test_paths", return_value=[]), redirect_stderr(error):
+            self.assertEqual(main(), 1)
+        self.assertIn("no test source files found", error.getvalue())

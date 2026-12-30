@@ -119,8 +119,9 @@ def test_paths(root):
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    problems = []
-    for path in test_paths(root):
+    paths = test_paths(root)
+    problems = [] if paths else [f"{root}: no test source files found"]
+    for path in paths:
         try:
             problems.extend(duplicates(path))
         except (SyntaxError, UnicodeError, OSError) as error:
