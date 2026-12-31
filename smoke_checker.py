@@ -110,6 +110,12 @@ def main():
             if result.returncode != 2 or result.stdout or 'error:' not in result.stderr or 'Traceback' in result.stderr or destination.exists():
                 raise RuntimeError('Invalid checker arguments reached report publication.')
 
+        for source_path in (Path(folder) / 'absent.csv', Path(folder)):
+            destination = Path(folder) / 'path-error.json'
+            result = subprocess.run([sys.executable, str(Path(__file__).with_name('checker.py')), str(source_path), '--json', '--output', str(destination)], capture_output=True, text=True, timeout=5)
+            if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
+                raise RuntimeError('Invalid input path created a report or failed without a clean diagnostic.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
