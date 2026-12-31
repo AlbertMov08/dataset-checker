@@ -122,6 +122,18 @@ def main():
             if result.returncode != 1 or result.stdout or 'not in the header' not in result.stderr or destination.exists():
                 raise RuntimeError('Unknown selected column produced a report instead of a header diagnostic.')
 
+        alias = Path(folder) / 'report-alias.json'
+        alias.symlink_to(path)
+        names = set(Path(folder).iterdir())
+        result = subprocess.run(command + ['--output', str(alias)], input='age\n9\n', capture_output=True, text=True, timeout=15)
+        if result.returncode != 1 or result.stdout or not result.stderr or not alias.is_symlink() or path.read_bytes() != before or set(Path(folder).iterdir()) != names:
+            raise RuntimeError('Report publication followed an existing symlink or left temporary files.')
+        alias.unlink()
+        alias.symlink_to(Path(folder) / 'absent-target.json')
+        result = subprocess.run(command + ['--output', str(alias)], input='age\n9\n', capture_output=True, text=True, timeout=15)
+        if result.returncode != 1 or result.stdout or not alias.is_symlink() or alias.exists() or set(Path(folder).iterdir()) != names:
+            raise RuntimeError('Dangling report symlink was replaced or its target created.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
