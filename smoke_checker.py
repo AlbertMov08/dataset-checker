@@ -134,6 +134,11 @@ def main():
         if result.returncode != 1 or result.stdout or not alias.is_symlink() or alias.exists() or set(Path(folder).iterdir()) != names:
             raise RuntimeError('Dangling report symlink was replaced or its target created.')
 
+        plain = [sys.executable, str(Path(__file__).with_name('checker.py')), '-']
+        result = subprocess.run(plain, input='name\x1b[31m\n\n', capture_output=True, text=True, timeout=15)
+        if result.returncode or result.stderr or '\x1b' in result.stdout or 'name\\x1b[31m' not in result.stdout or '0 (0.0%)' not in result.stdout:
+            raise RuntimeError('Plain report emitted terminal controls or lost empty-column percentages.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
