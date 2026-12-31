@@ -116,6 +116,12 @@ def main():
             if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or destination.exists():
                 raise RuntimeError('Invalid input path created a report or failed without a clean diagnostic.')
 
+        for option, name in (('--numeric-column', 'missing'), ('--outlier-column', 'missing')):
+            destination = Path(folder) / 'column-error.json'
+            result = subprocess.run(command + [option, name, '--output', str(destination)], input='age\n2\n', capture_output=True, text=True, timeout=15)
+            if result.returncode != 1 or result.stdout or 'not in the header' not in result.stderr or destination.exists():
+                raise RuntimeError('Unknown selected column produced a report instead of a header diagnostic.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
