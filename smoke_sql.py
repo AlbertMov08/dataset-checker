@@ -66,6 +66,12 @@ def main():
             if path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
                 raise RuntimeError('SQL argument handling changed files.')
 
+        path.write_text('name,age,city\n"Robert\'); DROP TABLE people;--",020,"Paris, France"\n"Robert\'); DROP TABLE people;--",020,"Paris, France"\n', encoding="utf-8")
+        before = path.read_bytes()
+        result = subprocess.run([sys.executable, str(script), str(path), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
+        if result.returncode or result.stderr or json.loads(result.stdout) != {'python_count': 2, 'sqlite_count': 2, 'match': True} or path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
+            raise RuntimeError('SQL-looking quoted text changed the row-count comparison or persisted a database.')
+
     print('CSV/SQLite command smoke passed; temporary inputs removed.')
 
 
