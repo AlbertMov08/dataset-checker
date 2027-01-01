@@ -1,5 +1,6 @@
 """Exercise file-based CSV/SQLite comparisons from an unrelated directory."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -71,6 +72,19 @@ def main():
         result = subprocess.run([sys.executable, str(script), str(path), '--json'], cwd=folder, capture_output=True, text=True, timeout=15)
         if result.returncode or result.stderr or json.loads(result.stdout) != {'python_count': 2, 'sqlite_count': 2, 'match': True} or path.read_bytes() != before or list(Path(folder).iterdir()) != [path]:
             raise RuntimeError('SQL-looking quoted text changed the row-count comparison or persisted a database.')
+
+        names = set(Path(folder).iterdir())
+        for source in (Path(folder) / 'missing.csv', Path(folder)):
+            result = subprocess.run([sys.executable, str(script), str(source), '--json'], cwd=folder, capture_output=True, text=True, timeout=5)
+            if result.returncode != 1 or result.stdout or not result.stderr or 'Traceback' in result.stderr or set(Path(folder).iterdir()) != names:
+                raise RuntimeError('Invalid SQL source path emitted a comparison or persisted files.')
+        if hasattr(os, 'mkfifo'):
+            fifo = Path(folder) / 'source.pipe'
+            os.mkfifo(fifo)
+            names.add(fifo)
+            result = subprocess.run([sys.executable, str(script), str(fifo), '--json'], cwd=folder, capture_output=True, text=True, timeout=5)
+            if result.returncode != 1 or result.stdout or 'regular file' not in result.stderr or set(Path(folder).iterdir()) != names:
+                raise RuntimeError('SQL FIFO source blocked or persisted a comparison database.')
 
     print('CSV/SQLite command smoke passed; temporary inputs removed.')
 
