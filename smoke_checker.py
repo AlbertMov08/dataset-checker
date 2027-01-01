@@ -144,6 +144,11 @@ def main():
         if result.returncode != 2 or result.stderr or 'Duplicate rows: 1' not in result.stdout or 'Report saved to ' not in result.stdout or json.loads(destination.read_text())['duplicates'] != 1:
             raise RuntimeError('Plain CI output did not save the complete report before returning a quality failure.')
 
+        result = subprocess.run(command + ['--numeric-column', 'score', '--numeric-column', 'age', '--outlier-column', 'score', '--outlier-column', 'score'], input='age,score\n2,1\n4,2\n6,3\n8,100\n', capture_output=True, text=True, timeout=15)
+        report = json.loads(result.stdout)
+        if result.returncode or result.stderr or set(report['numeric']) != {'age', 'score'} or report['numeric']['age']['mean'] != 5 or report['numeric']['score']['potential_outliers'] != 1 or 'potential_outliers' in report['numeric']['age']:
+            raise RuntimeError('Repeated selections duplicated summaries or applied outlier checks to unselected columns.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
