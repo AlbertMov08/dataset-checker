@@ -194,3 +194,20 @@ class MissingTestSuiteTests(unittest.TestCase):
         with patch("tools.check_test_names.test_paths", return_value=[]), redirect_stderr(error):
             self.assertEqual(main(), 1)
         self.assertIn("no test source files found", error.getvalue())
+
+
+class AnnotationBindingTests(unittest.TestCase):
+    def test_evaluated_annotations_cannot_erase_test_functions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test_annotations.py"
+            for header in ("value: (test_one := int)", "/, value: (test_one := int)",
+                           "*values: (test_one := int)", "*, value: (test_one := int)",
+                           "**values: (test_one := int)"):
+                # A positional-only separator requires a preceding argument.
+                header = "first, " + header if header.startswith("/") else header
+                path.write_text("def test_one(): pass\ndef helper(" + header + "): pass\n")
+                self.assertTrue(list(duplicates(path)), header)
+            path.write_text("def test_one(): pass\ndef helper() -> (test_one := int): pass\n")
+            self.assertTrue(list(duplicates(path)))
+            path.write_text("def helper(value: int) -> int: pass\n")
+            self.assertEqual(list(duplicates(path)), [])

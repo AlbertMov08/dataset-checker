@@ -71,6 +71,11 @@ def scope_statements(nodes):
             else:
                 headers.extend(node.args.defaults)
                 headers.extend(value for value in node.args.kw_defaults if value is not None)
+                arguments = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
+                arguments.extend(arg for arg in (node.args.vararg, node.args.kwarg) if arg)
+                headers.extend(arg.annotation for arg in arguments if arg.annotation is not None)
+                if node.returns is not None:
+                    headers.append(node.returns)
             for header in headers:
                 if isinstance(header, ast.NamedExpr):
                     yield header
