@@ -139,6 +139,11 @@ def main():
         if result.returncode or result.stderr or '\x1b' in result.stdout or 'name\\x1b[31m' not in result.stdout or '0 (0.0%)' not in result.stdout:
             raise RuntimeError('Plain report emitted terminal controls or lost empty-column percentages.')
 
+        destination = Path(folder) / 'plain-report.json'
+        result = subprocess.run(plain + ['--output', str(destination), '--fail-on-issues'], input='name\nAna\nAna\n', capture_output=True, text=True, timeout=15)
+        if result.returncode != 2 or result.stderr or 'Duplicate rows: 1' not in result.stdout or 'Report saved to ' not in result.stdout or json.loads(destination.read_text())['duplicates'] != 1:
+            raise RuntimeError('Plain CI output did not save the complete report before returning a quality failure.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
