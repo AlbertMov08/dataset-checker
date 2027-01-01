@@ -1,5 +1,6 @@
 """Check the CSV pipe and report publication without retaining fixtures."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -153,6 +154,15 @@ def main():
             result = subprocess.run(command, input='age\n' + value + '\n', capture_output=True, text=True, timeout=15)
             if result.returncode or result.stderr or json.loads(result.stdout)['numeric']['age']['min'] != expected:
                 raise RuntimeError('Valid subnormal or exact-zero numeric input was rejected or changed.')
+
+        if hasattr(os, 'mkfifo'):
+            fifo = Path(folder) / 'source.pipe'
+            os.mkfifo(fifo)
+            names = set(Path(folder).iterdir())
+            destination = Path(folder) / 'fifo-report.json'
+            result = subprocess.run([sys.executable, str(Path(__file__).with_name('checker.py')), str(fifo), '--json', '--output', str(destination)], capture_output=True, text=True, timeout=5)
+            if result.returncode != 1 or result.stdout or 'regular file' not in result.stderr or 'Traceback' in result.stderr or set(Path(folder).iterdir()) != names:
+                raise RuntimeError('Named-pipe filename blocked the command or published a report.')
 
     print("CSV pipeline smoke passed; temporary report removed.")
 
