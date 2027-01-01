@@ -149,6 +149,11 @@ def main():
         if result.returncode or result.stderr or set(report['numeric']) != {'age', 'score'} or report['numeric']['age']['mean'] != 5 or report['numeric']['score']['potential_outliers'] != 1 or 'potential_outliers' in report['numeric']['age']:
             raise RuntimeError('Repeated selections duplicated summaries or applied outlier checks to unselected columns.')
 
+        for value, expected in (('5e-324', 5e-324), ('-5e-324', -5e-324), ('0e-9999', 0), ('-0e9999', 0)):
+            result = subprocess.run(command, input='age\n' + value + '\n', capture_output=True, text=True, timeout=15)
+            if result.returncode or result.stderr or json.loads(result.stdout)['numeric']['age']['min'] != expected:
+                raise RuntimeError('Valid subnormal or exact-zero numeric input was rejected or changed.')
+
     print("CSV pipeline smoke passed; temporary report removed.")
 
 
